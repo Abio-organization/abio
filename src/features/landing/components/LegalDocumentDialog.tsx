@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { X } from "lucide-react";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 
 import {
   Dialog,
@@ -457,23 +457,35 @@ export function LegalDocumentDialog({
   title,
   triggerLabel,
   content,
+  path,
 }: {
   title: string;
   triggerLabel: string;
   content: string;
+  path: "/privacy-policy" | "/terms-and-condition";
 }) {
-  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const open = location.pathname === path;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      void navigate({ to: path });
+    } else if (open) {
+      void navigate({ to: "/" });
+    }
+  };
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => handleOpenChange(true)}
         className="text-left transition-colors duration-200 hover:text-white"
       >
         {triggerLabel}
       </button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
           showCloseButton={false}
           className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl gap-0 overflow-hidden border-2 border-[#331400] bg-[#FEF4EA] p-0 text-[#331400] dark:border-[#F5EEE4] dark:bg-[#1C1611] dark:text-[#F5EEE4]"

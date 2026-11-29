@@ -9,7 +9,9 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsAndConditionRouteImport } from './routes/terms-and-condition'
 import { Route as TemplateRouteImport } from './routes/template'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ContactUsRouteImport } from './routes/contact-us'
 import { Route as CheckoutRouteImport } from './routes/checkout'
@@ -43,9 +45,19 @@ import { Route as AuthTokenRouteImport } from './routes/auth/$token'
 import { Route as AuthResetPasswordTokenRouteImport } from './routes/auth/reset-password/$token'
 import { Route as AuthGoogleCallbackRouteImport } from './routes/auth/google/callback'
 
+const TermsAndConditionRoute = TermsAndConditionRouteImport.update({
+  id: '/terms-and-condition',
+  path: '/terms-and-condition',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TemplateRoute = TemplateRouteImport.update({
   id: '/template',
   path: '/template',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -217,7 +229,9 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/contact-us': typeof ContactUsRoute
   '/pricing': typeof PricingRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/template': typeof TemplateRoute
+  '/terms-and-condition': typeof TermsAndConditionRoute
   '/auth/$token': typeof AuthTokenRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-in': typeof AuthSignInRoute
@@ -250,7 +264,9 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/contact-us': typeof ContactUsRoute
   '/pricing': typeof PricingRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/template': typeof TemplateRoute
+  '/terms-and-condition': typeof TermsAndConditionRoute
   '/auth/$token': typeof AuthTokenRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-in': typeof AuthSignInRoute
@@ -286,7 +302,9 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/contact-us': typeof ContactUsRoute
   '/pricing': typeof PricingRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/template': typeof TemplateRoute
+  '/terms-and-condition': typeof TermsAndConditionRoute
   '/auth/$token': typeof AuthTokenRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-in': typeof AuthSignInRoute
@@ -323,7 +341,9 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact-us'
     | '/pricing'
+    | '/privacy-policy'
     | '/template'
+    | '/terms-and-condition'
     | '/auth/$token'
     | '/auth/forgot-password'
     | '/auth/sign-in'
@@ -356,7 +376,9 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact-us'
     | '/pricing'
+    | '/privacy-policy'
     | '/template'
+    | '/terms-and-condition'
     | '/auth/$token'
     | '/auth/forgot-password'
     | '/auth/sign-in'
@@ -391,7 +413,9 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact-us'
     | '/pricing'
+    | '/privacy-policy'
     | '/template'
+    | '/terms-and-condition'
     | '/auth/$token'
     | '/auth/forgot-password'
     | '/auth/sign-in'
@@ -427,7 +451,9 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   ContactUsRoute: typeof ContactUsRoute
   PricingRoute: typeof PricingRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   TemplateRoute: typeof TemplateRoute
+  TermsAndConditionRoute: typeof TermsAndConditionRoute
   AuthTokenRoute: typeof AuthTokenRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
@@ -443,11 +469,25 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms-and-condition': {
+      id: '/terms-and-condition'
+      path: '/terms-and-condition'
+      fullPath: '/terms-and-condition'
+      preLoaderRoute: typeof TermsAndConditionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/template': {
       id: '/template'
       path: '/template'
       fullPath: '/template'
       preLoaderRoute: typeof TemplateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -733,7 +773,9 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   ContactUsRoute: ContactUsRoute,
   PricingRoute: PricingRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   TemplateRoute: TemplateRoute,
+  TermsAndConditionRoute: TermsAndConditionRoute,
   AuthTokenRoute: AuthTokenRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,

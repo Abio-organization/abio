@@ -48,14 +48,16 @@ export function Footer() {
             <h3 className="font-satoshi mb-5 text-base font-bold text-white">Legal</h3>
             <div className="flex flex-col space-y-3 text-xs text-white/70">
               <LegalDocumentDialog
-    title="Terms and Conditions"
-    triggerLabel="Terms and Conditions"
-    content={TERMS_AND_CONDITIONS}
-  />
+                title="Terms and Conditions"
+                triggerLabel="Terms and Conditions"
+                content={TERMS_AND_CONDITIONS}
+                path="/terms-and-condition"
+              />
               <LegalDocumentDialog
                 title="Privacy Policy"
                 triggerLabel="Privacy Policy"
                 content={PRIVACY_POLICY}
+                path="/privacy-policy"
               />
             </div>
           </div>
