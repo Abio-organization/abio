@@ -15,6 +15,7 @@ import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ContactUsRouteImport } from './routes/contact-us'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as BusinessRouteImport } from './routes/business'
 import { Route as UsernameRouteImport } from './routes/$username'
 import { Route as OnboardingRouteRouteImport } from './routes/onboarding/route'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
@@ -73,6 +74,11 @@ const ContactUsRoute = ContactUsRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BusinessRoute = BusinessRouteImport.update({
+  id: '/business',
+  path: '/business',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UsernameRoute = UsernameRouteImport.update({
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/onboarding': typeof OnboardingRouteRouteWithChildren
   '/$username': typeof UsernameRoute
+  '/business': typeof BusinessRoute
   '/checkout': typeof CheckoutRoute
   '/contact-us': typeof ContactUsRoute
   '/pricing': typeof PricingRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRoute
+  '/business': typeof BusinessRoute
   '/checkout': typeof CheckoutRoute
   '/contact-us': typeof ContactUsRoute
   '/pricing': typeof PricingRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/onboarding': typeof OnboardingRouteRouteWithChildren
   '/$username': typeof UsernameRoute
+  '/business': typeof BusinessRoute
   '/checkout': typeof CheckoutRoute
   '/contact-us': typeof ContactUsRoute
   '/pricing': typeof PricingRoute
@@ -338,6 +347,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/onboarding'
     | '/$username'
+    | '/business'
     | '/checkout'
     | '/contact-us'
     | '/pricing'
@@ -373,6 +383,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$username'
+    | '/business'
     | '/checkout'
     | '/contact-us'
     | '/pricing'
@@ -410,6 +421,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/onboarding'
     | '/$username'
+    | '/business'
     | '/checkout'
     | '/contact-us'
     | '/pricing'
@@ -448,6 +460,7 @@ export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   OnboardingRouteRoute: typeof OnboardingRouteRouteWithChildren
   UsernameRoute: typeof UsernameRoute
+  BusinessRoute: typeof BusinessRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactUsRoute: typeof ContactUsRoute
   PricingRoute: typeof PricingRoute
@@ -509,6 +522,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/business': {
+      id: '/business'
+      path: '/business'
+      fullPath: '/business'
+      preLoaderRoute: typeof BusinessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$username': {
@@ -770,6 +790,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   OnboardingRouteRoute: OnboardingRouteRouteWithChildren,
   UsernameRoute: UsernameRoute,
+  BusinessRoute: BusinessRoute,
   CheckoutRoute: CheckoutRoute,
   ContactUsRoute: ContactUsRoute,
   PricingRoute: PricingRoute,

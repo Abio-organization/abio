@@ -2,6 +2,7 @@ import type { LinkItem, ProfileInfo, TemplateConfig } from './types'
 
 export const navLinks = [
   { label: 'Themes', href: '/template' },
+  { label: 'Business', href: '/business' },
   { label: 'Store', href: '/store' },
   { label: 'Contact Us', href: '/contact-us' },
 ]
