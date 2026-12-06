@@ -3,14 +3,17 @@ import { getApiErrorMessage } from "@/shared/lib/api-error";
 import { apiClient } from "@/shared/lib/api-client";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "@/shared/lib/toast";
 
+import { DELIVERY_SUMMARY } from "@/features/commerce/delivery";
+
 import { getProductPrice, formatNaira } from "../lib/pricing";
-import { useCartStore } from "../store/cart-store";
-import type { Product } from "../types";
+import { addToCart, setCartLine } from "@/features/commerce/cart-actions";
+import type { CartItem, Product } from "../types";
 
 type Slide =
   | { kind: "image"; src: string }
@@ -32,7 +35,8 @@ export function ProductModal({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
-  const addItem = useCartStore((s) => s.addItem);
+  const cache = useQueryClient();
+  const [saving, setSaving] = useState(false);
 
   const [variantIdx, setVariantIdx] = useState(0);
   const [imgIdx, setImgIdx] = useState(0);
@@ -66,6 +70,8 @@ export function ProductModal({
       ? ([{ kind: "front" }, { kind: "back" }] as Slide[])
       : []),
   ];
+  // A product with no photos still gets one placeholder slide.
+  if (!slides.length) slides.push({ kind: "image", src: "" });
   const slide: Slide = slides[imgIdx] ?? slides[0];
   const frontIdx = slides.findIndex((s) => s.kind === "front");
   const backIdx = slides.findIndex((s) => s.kind === "back");
@@ -89,9 +95,7 @@ export function ProductModal({
     setQty(1);
   };
 
-  const handleAddToCart = () => {
-    if (!available) return;
-    addItem({
+  const selection = (): CartItem => ({
       productId: product.id,
       variantId: activeColor?.id,
       colorName: activeColor?.name ?? null,
@@ -104,15 +108,35 @@ export function ProductModal({
             artworkUrl: artworkUrl || undefined,
           }
         : {}),
-    });
-    toast.success(`Added ${qty} × ${product.name} to cart`, {
-      description: activeColor ? `Color: ${activeColor.name}` : undefined,
-    });
+  });
+
+  const handleAddToCart = async () => {
+    if (!available || saving) return;
+    setSaving(true);
+    try {
+      await addToCart(selection(), cache);
+      toast.success(`Added ${qty} × ${product.name} to cart`, {
+        description: activeColor ? `Color: ${activeColor.name}` : undefined,
+      });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not add to cart."));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleBuyNow = () => {
-    handleAddToCart();
-    if (available) navigate({ to: "/store/cart" });
+  // Buy now puts exactly this selection in the cart (never on top of an
+  // earlier Add to cart) and goes straight to the one-page checkout.
+  const handleBuyNow = async () => {
+    if (!available || saving) return;
+    setSaving(true);
+    try {
+      await setCartLine(selection(), cache);
+      await navigate({ to: "/checkout" });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not start checkout."));
+      setSaving(false);
+    }
   };
 
   // Renders a slide either full-size (main frame) or as a small thumbnail
@@ -548,15 +572,15 @@ export function ProductModal({
 
                 <div className="flex gap-3">
                   <button
-                    disabled={!available || uploading}
-                    onClick={handleAddToCart}
+                    disabled={!available || uploading || saving}
+                    onClick={() => void handleAddToCart()}
                     className="flex-1 cursor-pointer border-2 border-[#331400] bg-white py-4 text-center text-sm font-extrabold text-[#331400] transition-colors select-none hover:bg-[#331400]/5 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#F5EEE4] dark:bg-transparent dark:text-[#F5EEE4] dark:hover:bg-[#F5EEE4]/10"
                   >
                     Add to Cart
                   </button>
                   <motion.button
-                    disabled={!available || uploading}
-                    onClick={handleBuyNow}
+                    disabled={!available || uploading || saving}
+                    onClick={() => void handleBuyNow()}
                     whileHover={{
                       scale: 1.015,
                       boxShadow: "6px 6px 0px #FED45C",
@@ -565,17 +589,21 @@ export function ProductModal({
                     transition={{ type: "spring", stiffness: 400, damping: 20 }}
                     className="flex-1 cursor-pointer bg-[#331400] py-4 text-center text-sm font-extrabold text-white shadow-[4px_4px_0px_#FED45C] transition disabled:cursor-not-allowed disabled:opacity-50 select-none"
                   >
-                    View cart
+                    Buy now
                   </motion.button>
                 </div>
 
-                <p className="mt-3 text-center text-[10px] tracking-wide text-[#331400] dark:text-[#F5EEE4]/60">
-                  {!available
-                    ? "This color is currently out of stock."
-                    : product.type === "custom"
-                      ? "Made to order. Delivery is calculated at checkout."
-                      : "Delivery is calculated at checkout."}
-                </p>
+                {!available ? (
+                  <p className="mt-3 text-center text-[10px] tracking-wide text-[#331400] dark:text-[#F5EEE4]/60">
+                    This color is currently out of stock.
+                  </p>
+                ) : (
+                  <ul className="mt-4 space-y-1.5 border border-[#331400]/10 bg-white p-3 text-xs text-[#331400] dark:border-[#3A2C20] dark:bg-[#2B2119] dark:text-[#F5EEE4]/80">
+                    <li>{DELIVERY_SUMMARY}</li>
+                    {product.type === "custom" && <li>Made to order</li>}
+                    <li>Secure payment by Bachs (card or bank transfer)</li>
+                  </ul>
+                )}
               </div>
             </div>
           </div>

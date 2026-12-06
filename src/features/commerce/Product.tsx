@@ -36,7 +36,7 @@ export function ProductPage({
             to={back}
             className="font-semibold text-[#331400] hover:underline dark:text-[#F5EEE4]"
           >
-            All products33
+            All products
           </Link>
           <span className="px-2">/</span>
           <span>{query.data?.name ?? slug}</span>

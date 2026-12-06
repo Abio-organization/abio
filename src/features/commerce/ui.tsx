@@ -79,42 +79,16 @@ export function ErrorBox({
     </div>
   );
 }
-export function Steps({ step }: { step: number }) {
-  return (
-    <ol className="mb-8 grid grid-cols-3 gap-2" aria-label="Checkout progress">
-      {["Personal details", "Payment", "Complete"].map((name, i) => {
-        const currentStep = i + 1;
-        const complete = step > currentStep;
-        const active = step === currentStep;
-        return (
-          <li
-            key={name}
-            aria-current={active ? "step" : undefined}
-            className="flex min-w-0 flex-col items-center gap-2 text-center"
-          >
-            <span
-              className={`flex h-8 w-8 items-center justify-center border text-xs font-bold ${complete || active ? "border-[#FED45C] bg-[#FED45C] text-[#331400]" : "border-[#331400]/15 text-[#331400]/40 dark:border-[#F5EEE4]/20 dark:text-[#F5EEE4]/40"}`}
-            >
-              {complete ? "✓" : currentStep}
-            </span>
-            <span
-              className={`text-[10px] font-semibold sm:text-xs ${complete || active ? "text-[#331400] dark:text-[#F5EEE4]" : "text-[#331400]/40 dark:text-[#F5EEE4]/40"}`}
-            >
-              {name}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 export function OrderSummary({
   order,
+  deliveryPending,
 }: {
   order: Pick<
     Order,
     "items" | "subtotalKobo" | "shippingFeeKobo" | "totalAmountKobo"
   >;
+  /** True until a state is chosen, so we don't promise free delivery early. */
+  deliveryPending?: boolean;
 }) {
   return (
     <aside className="border border-[#331400]/10 bg-white p-5 dark:border-[#3A2C20] dark:bg-[#2B2119] sm:p-6">
@@ -166,9 +140,11 @@ export function OrderSummary({
         <p className="flex justify-between gap-4">
           <span>Delivery</span>
           <strong>
-            {order.shippingFeeKobo === 0
-              ? "Free"
-              : money(order.shippingFeeKobo)}
+            {deliveryPending
+              ? "Select your state"
+              : order.shippingFeeKobo === 0
+                ? "Free"
+                : money(order.shippingFeeKobo)}
           </strong>
         </p>
         <p className="flex justify-between gap-4 border-t border-[#331400]/15 pt-3 text-base font-bold dark:border-[#F5EEE4]/15">
