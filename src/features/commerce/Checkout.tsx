@@ -14,7 +14,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { CommerceLayout, Steps, Loading, ErrorBox, OrderSummary } from "./ui";
+import { CommerceLayout, Loading, ErrorBox, OrderSummary } from "./ui";
+import {
+  NIGERIAN_STATES,
+  buildShippingAddress,
+  deliveryFeeKobo,
+  isValidPhone,
+  zoneForState,
+} from "./delivery";
 export function Checkout() {
   return (
     <RequireCustomer>
@@ -36,12 +43,19 @@ function CheckoutForm() {
       return {};
     }
   })();
+  const [name, setName] = useState<string>(stored.name ?? user.name ?? "");
+  const [phone, setPhone] = useState<string>(stored.phone ?? "");
+  const [state, setState] = useState<string>(stored.state ?? "");
+  const [city, setCity] = useState<string>(stored.city ?? "");
   const [address, setAddress] = useState<string>(stored.address ?? "");
-  const [zone, setZone] = useState<"lagos" | "outside_lagos">(
-    stored.zone === "outside_lagos" ? "outside_lagos" : "lagos",
-  );
-  const [step, setStep] = useState(1);
-  const [agreed, setAgreed] = useState(false);
+  const [notes, setNotes] = useState<string>(stored.notes ?? "");
+  const [showProblem, setShowProblem] = useState(false);
+  const zone = zoneForState(state);
+  const saveDraft = () =>
+    sessionStorage.setItem(
+      draftKey,
+      JSON.stringify({ name, phone, state, city, address, notes }),
+    );
   const [uncertain, setUncertain] = useState(
     Boolean(localStorage.getItem(key)),
   );
@@ -62,7 +76,14 @@ function CheckoutForm() {
       try {
         return await commerce.checkout({
           deliveryZone: zone,
-          shippingAddress: address.trim(),
+          shippingAddress: buildShippingAddress({
+            name,
+            phone,
+            state,
+            city,
+            address,
+            notes,
+          }),
         });
       } finally {
         lock.current = false;
@@ -76,7 +97,7 @@ function CheckoutForm() {
       void cache.invalidateQueries({ queryKey: ["commerce", "cart", user.id] });
       sessionStorage.removeItem(draftKey);
       const expectedTotal =
-        (query.data?.subtotalKobo ?? 0) + (zone === "lagos" ? 0 : 500000);
+        (query.data?.subtotalKobo ?? 0) + deliveryFeeKobo(zone);
       const changedTotal = order.totalAmountKobo !== expectedTotal;
       const url = paymentUrl(order.checkoutUrl);
       if (!url || changedTotal)
@@ -86,7 +107,13 @@ function CheckoutForm() {
             ? "The total changed after checking current prices. Review the new total before continuing payment."
             : "Your order is saved, but payment could not be opened. Continue payment below when you are ready.",
         );
-      await navigate({ to: "/orders/$id", params: { id: order.id } });
+      // Swap /checkout for the order page first, so the browser Back button on
+      // Bachs lands on the order (with "Continue payment"), not a dead checkout.
+      await navigate({
+        to: "/orders/$id",
+        params: { id: order.id },
+        replace: true,
+      });
       if (url && !changedTotal) {
         try {
           window.location.assign(url);
@@ -109,7 +136,7 @@ function CheckoutForm() {
   if (saved)
     return (
       <CommerceLayout>
-        <Loading text="Opening your order…" />
+        <Loading text="Opening secure payment…" />
         {redirectError && <ErrorBox message={redirectError} />}
         <Link
           className="mt-4 inline-block text-sm font-semibold text-[#331400] underline underline-offset-4 dark:text-[#F5EEE4]"
@@ -130,11 +157,14 @@ function CheckoutForm() {
     return (
       <CommerceLayout>
         <h1 className="text-2xl font-extrabold text-[#1a0800] dark:text-[#F5EEE4]">
-          Check your order before trying again
+          {orderId
+            ? "Your order is saved"
+            : "Check your order before trying again"}
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-6 text-[#331400]/65 dark:text-[#F5EEE4]/65">
-          Your previous checkout may already have created an order. Open it to
-          continue payment.
+          {orderId
+            ? "Open your order to finish or check payment."
+            : "Your previous checkout may already have created an order. Open it to continue payment."}
         </p>
         {orderId ? (
           <Link
@@ -189,7 +219,7 @@ function CheckoutForm() {
         </Link>
       </CommerceLayout>
     );
-  const fee = zone === "lagos" ? 0 : 500000;
+  const fee = state ? deliveryFeeKobo(zone) : 0;
   const estimate = {
     subtotalKobo: cart.subtotalKobo,
     shippingFeeKobo: fee,
@@ -208,141 +238,151 @@ function CheckoutForm() {
       (i.product.type === "standard" &&
         (!i.variant?.active || i.variant.stockQty < i.quantity)),
   );
+  // First problem with the form, shown when Pay is pressed.
+  const formProblem =
+    name.trim().length < 2
+      ? "Enter your full name."
+      : !isValidPhone(phone)
+        ? "Enter a valid Nigerian phone number, for example 0803 000 0000."
+        : !state
+          ? "Select your state."
+          : city.trim().length < 2
+            ? "Enter your city or area."
+            : address.trim().length < 5
+              ? "Enter your full delivery address."
+              : "";
   return (
     <CommerceLayout back="/store/cart" backLabel="Back to cart">
-      <Steps step={step} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] lg:gap-8">
         <section className="min-w-0 border border-[#331400]/10 bg-white p-4 dark:border-[#3A2C20] dark:bg-[#2B2119] sm:p-6">
           <h1 className="text-2xl font-bold text-[#1a0800] dark:text-[#F5EEE4]">
-            {step === 1 ? "Personal details" : "Payment"}
+            Checkout
           </h1>
-          {step === 1 ? (
-            <form
-              className="mt-5 grid gap-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sessionStorage.setItem(
-                  draftKey,
-                  JSON.stringify({ address, zone }),
-                );
-                setStep(2);
-              }}
-            >
+          <form
+            noValidate
+            className="mt-5 grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (blocked) return;
+              setShowProblem(Boolean(formProblem));
+              if (formProblem) return;
+              saveDraft();
+              mutation.mutate();
+            }}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                Name
+                Full name
                 <input
-                  className="h-10 border border-[#331400]/20 bg-[#FEF4EA]/50 px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                  value={user.name}
-                  readOnly
+                  className="h-10 border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
+                  required
+                  maxLength={60}
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                 />
               </label>
               <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                Email
+                Phone number
                 <input
-                  className="h-10 border border-[#331400]/20 bg-[#FEF4EA]/50 px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                  value={user.email}
-                  readOnly
+                  className="h-10 border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
+                  required
+                  type="tel"
+                  inputMode="tel"
+                  maxLength={20}
+                  autoComplete="tel"
+                  placeholder="0803 000 0000"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
                 />
               </label>
+            </div>
+            <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
+              Email
+              <input className="h-10 border border-[#331400]/20 bg-[#FEF4EA]/50 px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]" value={user.email} readOnly />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                Delivery zone
-                <Select
-                  value={zone}
-                  onValueChange={(value) => setZone(value as typeof zone)}
-                >
+                State
+                <Select value={state || null} onValueChange={(value) => setState(String(value ?? ""))}>
                   <SelectTrigger className="h-10 w-full border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]">
-                    <SelectValue placeholder="Select a zone" />
+                    <SelectValue placeholder="Select your state" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="lagos">Lagos — Free delivery</SelectItem>
-                    <SelectItem value="outside_lagos">
-                      Outside Lagos — ₦5,000
-                    </SelectItem>
+                    {NIGERIAN_STATES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s === "Lagos" ? "Lagos (free delivery)" : s}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </label>
               <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                Shipping address
-                <textarea
-                  className="min-h-28 border border-[#331400]/20 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                  required
-                  minLength={5}
-                  maxLength={500}
-                  rows={4}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Street address, city, state, and delivery directions"
-                />
-              </label>
-              <button
-                className="mt-2 w-full bg-[#FFCF5C] shadow-[4px_4px_0_#1a0800] px-5 py-4 text-sm font-extrabold text-black transition-colors hover:bg-[#1a0800] disabled:cursor-not-allowed disabled:opacity-45"
-                disabled={address.trim().length < 5}
-              >
-                Continue to payment
-              </button>
-            </form>
-          ) : (
-            <div className="mt-5 grid gap-4">
-              <p className="text-sm leading-6 text-[#331400]/70 dark:text-[#F5EEE4]/70">
-                Complete payment securely on Bachs. Available card and
-                bank-transfer options will be shown there.
-              </p>
-              <div className="border border-[#331400]/10 bg-[#FEF4EA]/70 p-4 dark:border-[#F5EEE4]/10 dark:bg-[#1C1611]">
-                <h2 className="text-base font-bold text-[#1a0800] dark:text-[#F5EEE4]">
-                  Bachs checkout
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                  We’ll open the hosted payment page after saving your order.
-                </p>
-              </div>
-              <p className="border-l-2 border-[#FED45C] pl-3 text-sm leading-6">
-                <strong>Delivery to:</strong> {address}
-              </p>
-              <button
-                className="w-fit border border-[#331400]/20 px-4 py-2.5 text-sm font-semibold text-[#331400] transition-colors hover:bg-[#331400]/5 disabled:opacity-50 dark:border-[#F5EEE4]/20 dark:text-[#F5EEE4] dark:hover:bg-white/5"
-                disabled={mutation.isPending}
-                onClick={() => setStep(1)}
-              >
-                Edit personal details
-              </button>
-              <label className="flex items-start gap-2 text-xs leading-5 text-[#331400]/70 dark:text-[#F5EEE4]/70">
+                City / area
                 <input
-                  className="mt-0.5 h-4 w-4 accent-[#331400]"
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="h-10 border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
+                  required
+                  maxLength={60}
+                  autoComplete="address-level2"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
                 />
-                I have reviewed my delivery details and order total.
               </label>
-              {blocked && (
-                <ErrorBox message="Some items are unavailable. Return to your cart to update them." />
-              )}
-              {mutation.isError && (
-                <ErrorBox
-                  message={getApiErrorMessage(
-                    mutation.error,
-                    "Could not create your order.",
-                  )}
-                />
-              )}
-              <button
-                className="w-full bg-[#FED45C] px-5 py-4 text-sm font-extrabold text-[#331400] transition-colors hover:bg-[#f7c93d] disabled:cursor-not-allowed disabled:opacity-45"
-                disabled={
-                  !agreed || blocked || mutation.isPending || query.isFetching
-                }
-                onClick={() => mutation.mutate()}
-              >
-                {mutation.isPending
-                  ? "Creating your order…"
-                  : `Pay | ${money(estimate.totalAmountKobo)}`}
-              </button>
-              <p className="text-center text-[10px] leading-5 text-[#331400]/55 dark:text-[#F5EEE4]/55">
-                Current prices and availability are checked before payment.
-              </p>
             </div>
-          )}
+            <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
+              Delivery address
+              <textarea
+                className="min-h-20 border border-[#331400]/20 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
+                required
+                minLength={5}
+                maxLength={200}
+                rows={3}
+                autoComplete="street-address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="House number, street and landmark"
+              />
+            </label>
+            <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
+              Delivery instructions (optional)
+              <textarea
+                className="min-h-16 border border-[#331400]/20 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
+                maxLength={80}
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </label>
+            {showProblem && formProblem && <ErrorBox message={formProblem} />}
+            {blocked && (
+              <ErrorBox message="Some items are unavailable. Return to your cart to update them." />
+            )}
+            {mutation.isError && (
+              <ErrorBox
+                message={getApiErrorMessage(
+                  mutation.error,
+                  "Could not create your order.",
+                )}
+              />
+            )}
+            <button
+              type="submit"
+              className="mt-2 w-full bg-[#FFCF5C] px-5 py-4 text-sm font-extrabold text-[#1a0800] shadow-[4px_4px_0_#1a0800] transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45"
+              disabled={
+                blocked || mutation.isPending || query.isFetching
+              }
+            >
+              {mutation.isPending
+                ? "Opening secure payment…"
+                : `Pay ${money(estimate.totalAmountKobo)}`}
+            </button>
+            <p className="text-center text-[10px] leading-5 text-[#331400]/55 dark:text-[#F5EEE4]/55">
+              Secure payment by Bachs (card or bank transfer). Prices and stock
+              are checked again before payment.
+            </p>
+          </form>
         </section>
-        <OrderSummary order={estimate} />
+        <OrderSummary order={estimate} deliveryPending={!state} />
       </div>
     </CommerceLayout>
   );

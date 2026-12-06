@@ -18,6 +18,7 @@ import {
 import { commerce, money } from "./api";
 import { useServerCart } from "./hooks";
 import { CommerceLayout, ErrorBox, Loading } from "./ui";
+import { DELIVERY_SUMMARY } from "./delivery";
 
 type Line = {
   key: string;
@@ -243,7 +244,9 @@ function CartFooter({
             <dt className="text-sm text-[#331400]/60 md:font-bold md:text-[#1a0800] dark:text-[#F5EEE4]/60 md:dark:text-[#F5EEE4]">
               Delivery
             </dt>
-            <dd className="text-sm font-semibold md:font-bold">At checkout</dd>
+            <dd className="text-right text-sm font-semibold md:font-bold">
+              Free in Lagos · ₦5,000 elsewhere
+            </dd>
           </div>
           <div className={`${row} md:order-1`}>
             <dt className="text-sm md:text-lg md:uppercase">Subtotal</dt>
@@ -343,7 +346,7 @@ function GuestCart() {
       <CartLines lines={viewLines} />
       <CartFooter
         subtotal={money(subtotal)}
-        note="Delivery calculated at checkout. Availability and prices are checked after sign-in."
+        note={`${DELIVERY_SUMMARY}. Prices and stock are checked after sign-in.`}
         action={
           <Link to="/checkout" className={checkoutClass}>
             Sign in to checkout
@@ -449,7 +452,7 @@ function AccountCart() {
           <CartLines lines={viewLines} />
           <CartFooter
             subtotal={money(cart.subtotalKobo)}
-            note="Delivery calculated at checkout"
+            note={DELIVERY_SUMMARY}
             inStock={!blocked}
             action={
               !blocked && !mutation.isPending && !query.isFetching ? (

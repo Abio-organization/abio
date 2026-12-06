@@ -1,8 +1,16 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 
+import { addToCart } from "@/features/commerce/cart-actions";
+import { getApiErrorMessage } from "@/shared/lib/api-error";
+import { toast } from "@/shared/lib/toast";
+
 import { getProductPrice, formatNaira } from "../lib/pricing";
-import type { Product } from "../types";
+import type { Product, ProductColor } from "../types";
+
+const ctaClass =
+  "mt-auto block w-full shrink-0 border-r-[3px] border-b-[3px] border-[#1a0800] bg-[#FFCF5C] py-2.5 text-center text-sm font-semibold text-[#1a0800] transition-[filter] md:py-3";
 
 export function ProductCard({
   product,
@@ -11,7 +19,34 @@ export function ProductCard({
   product: Product;
   onClick: () => void;
 }) {
-  const [liked, setLiked] = useState(false);
+  const cache = useQueryClient();
+  const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const colors = product.type === "standard" ? (product.colors ?? []) : [];
+  const inStock = colors.some((c) => c.stockQty > 0);
+  const addColor = async (color: ProductColor) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await addToCart(
+        {
+          productId: product.id,
+          variantId: color.id,
+          colorName: color.name,
+          quantity: 1,
+        },
+        cache,
+      );
+      setPicking(false);
+      toast.success(`Added ${product.name} to cart`, {
+        description: `Color: ${color.name}`,
+      });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not add to cart."));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const price =
     product.type === "standard" && product.colors?.length
@@ -50,28 +85,6 @@ export function ProductCard({
           </span>
         )}
 
-        <button
-          type="button"
-          aria-label={liked ? "Remove from favourites" : "Add to favourites"}
-          aria-pressed={liked}
-          onClick={(e) => {
-            e.stopPropagation();
-            setLiked((v) => !v);
-          }}
-          className="absolute top-2 right-2 z-100 flex h-8 w-8 cursor-pointer items-center justify-center bg-black/[0.07] transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-[#331400] md:top-3 md:right-3 md:h-10 md:w-10 dark:bg-white/10 dark:hover:bg-white/20 dark:focus-visible:outline-[#FED45C]"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-4 w-4 text-red-600 transition-transform active:scale-90 md:h-5 md:w-5"
-            fill={liked ? "currentColor" : "none"}
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 2.7 4.5 6.3 4.5c2 0 3.4 1 4.2 2.3l1.5 2.1 1.5-2.1c.8-1.3 2.2-2.3 4.2-2.3 3.6 0 5.5 3.7 3.9 7.3C19.5 16.4 12 21 12 21z" />
-          </svg>
-        </button>
       </div>
 
       {/* Details: stacked on mobile, side by side from md up */}
@@ -114,9 +127,47 @@ export function ProductCard({
         </div> */}
       </div>
 
-      <span className="mt-auto block w-full shrink-0 border-r-[3px] border-b-[3px] border-[#1a0800] bg-[#FFCF5C] py-2.5 text-center text-sm font-semibold text-[#1a0800] transition-[filter] group-hover:brightness-95 md:py-3">
-        Buy Now
-      </span>
+      {/* One color adds straight away; several ask which color, right here on
+          the card. Custom products need details, so they open the product. */}
+      {product.type === "custom" || !inStock ? (
+        <span className={`${ctaClass} group-hover:brightness-95`}>
+          {product.type === "custom" ? "Customise" : "Out of stock"}
+        </span>
+      ) : picking ? (
+        <div
+          role="group"
+          aria-label={`Choose a color for ${product.name}`}
+          className="mt-auto flex min-h-11 w-full shrink-0 flex-wrap items-center justify-center gap-2 border-r-[3px] border-b-[3px] border-[#1a0800] bg-[#FFCF5C] px-2 py-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {colors.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              title={c.stockQty > 0 ? c.name : `${c.name} (out of stock)`}
+              aria-label={`Add ${c.name} to cart`}
+              disabled={c.stockQty <= 0 || saving}
+              onClick={() => void addColor(c)}
+              className="h-8 w-8 cursor-pointer border-2 border-[#1a0800] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#331400] disabled:cursor-not-allowed disabled:opacity-30"
+              style={{ backgroundColor: c.code }}
+            />
+          ))}
+        </div>
+      ) : (
+        <button
+          type="button"
+          aria-label={`Add ${product.name} to cart`}
+          disabled={saving}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (colors.length === 1) void addColor(colors[0]);
+            else setPicking(true);
+          }}
+          className={`${ctaClass} cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-[#331400]`}
+        >
+          {saving ? "Adding…" : "Add to cart"}
+        </button>
+      )}
     </motion.div>
   );
 }

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import axios from "axios";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, AlertTriangle } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
 import { commerce, canPay, paymentUrl, money } from "./api";
 import { RequireCustomer } from "./RequireCustomer";
-import { CommerceLayout, OrderSummary, Steps, Loading, ErrorBox } from "./ui";
+import { CommerceLayout, OrderSummary, Loading, ErrorBox } from "./ui";
 export function Orders() {
   return (
     <RequireCustomer>
@@ -127,6 +128,12 @@ function Detail({ id }: { id: string }) {
     refetchIntervalInBackground: false,
   });
   const order = query.data;
+  // The API answers 404 both for a missing order and for one owned by another
+  // account, e.g. when Bachs returns to a browser signed in as someone else.
+  const notFound =
+    axios.isAxiosError(query.error) && query.error.response?.status === 404;
+  const email = useAuthStore((s) => s.user?.email);
+  const signOut = useAuthStore((s) => s.signOut);
   useEffect(() => {
     if (!order) return;
     const key = `checkout-attempt:${userId}`;
@@ -171,6 +178,41 @@ function Detail({ id }: { id: string }) {
         <Loading text="Checking your order…" />
       </CommerceLayout>
     );
+  if (!order && notFound)
+    return (
+      <CommerceLayout>
+        <div className="mx-auto max-w-xl border border-[#331400]/10 bg-white p-6 text-center dark:border-[#3A2C20] dark:bg-[#2B2119]">
+          <h1 className="text-xl font-extrabold text-[#1a0800] dark:text-[#F5EEE4]">
+            This order isn’t on this account
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-[#331400]/70 dark:text-[#F5EEE4]/70">
+            You’re signed in as <strong>{email}</strong>. If you paid with a
+            different account, sign in with that one to see the order. Your
+            payment is still recorded against the order.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <button
+              className="bg-[#FED45C] px-5 py-3 text-sm font-extrabold text-[#331400] hover:bg-[#f7c93d]"
+              onClick={() => {
+                sessionStorage.setItem(
+                  "commerce-return",
+                  window.location.pathname,
+                );
+                signOut();
+              }}
+            >
+              Sign in with another account
+            </button>
+            <Link
+              className="border border-[#331400]/20 px-4 py-3 text-sm font-semibold text-[#331400] hover:bg-[#331400]/5 dark:border-[#F5EEE4]/20 dark:text-[#F5EEE4]"
+              to="/orders"
+            >
+              View your orders
+            </Link>
+          </div>
+        </div>
+      </CommerceLayout>
+    );
   if (!order)
     return (
       <CommerceLayout>
@@ -191,7 +233,6 @@ function Detail({ id }: { id: string }) {
     new URLSearchParams(window.location.search).get("cancelled") === "1";
   return (
     <CommerceLayout back="/orders" backLabel="All orders">
-      <Steps step={paid ? 3 : 2} />
       <div className="mx-auto w-full max-w-3xl">
         {reviewNote && pending && (
           <p
