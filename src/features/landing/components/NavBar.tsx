@@ -56,11 +56,19 @@ const CloseIcon = ({ className }: { className?: string }) => (
   </svg>
 )
 
-export function NavBar() {
+export function NavBar({
+  onBusinessContact,
+}: {
+  onBusinessContact?: () => void
+} = {}) {
   const { pathname } = useLocation()
   const [isOpen, setIsOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
   const authenticated = useIsAuthenticated()
+  const isBusinessPage = pathname === '/business'
+  const visibleNavLinks = isBusinessPage
+    ? navLinks.filter((link) => link.href !== '/contact-us')
+    : navLinks
 
   return (
     <header className="fixed top-[30px] left-1/2 z-50 w-[95%] -translate-x-1/2 bg-[#FED45C] md:top-[40px] md:w-[90%]">
@@ -79,7 +87,7 @@ export function NavBar() {
             </Link>
 
             <nav className="hidden items-center dark:text-[#000] space-x-12 lg:flex">
-              {navLinks.map((link) => (
+              {visibleNavLinks.map((link) => (
                 <Link
                   key={link.href}
                   to={link.href}
@@ -114,11 +122,21 @@ export function NavBar() {
                     Log In
                   </Button>
                 </Link>
-                <Link to="/auth/sign-up">
-                  <Button className="h-10 px-6 text-base shadow-[2px_2px_0px_0px_#000000] bg-[#ff0000] text-[#FED45C] font-semibold">
-                    Sign Up
+                {isBusinessPage && onBusinessContact ? (
+                  <Button
+                    type="button"
+                    onClick={onBusinessContact}
+                    className="h-10 px-6 text-base shadow-[2px_2px_0px_0px_#000000] bg-[#ff0000] text-[#FED45C] font-semibold"
+                  >
+                    Contact Us
                   </Button>
-                </Link>
+                ) : (
+                  <Link to={isBusinessPage ? '/contact-us' : '/auth/sign-up'}>
+                    <Button className="h-10 px-6 text-base shadow-[2px_2px_0px_0px_#000000] bg-[#ff0000] text-[#FED45C] font-semibold">
+                      {isBusinessPage ? 'Contact Us' : 'Sign Up'}
+                    </Button>
+                  </Link>
+                )}
               </div>
             )}
 
@@ -186,7 +204,7 @@ export function NavBar() {
                   </div>
 
                   <nav className="flex flex-col">
-                    {navLinks.map((link, index) => (
+                    {visibleNavLinks.map((link, index) => (
                       <motion.div
                         key={link.href}
                         custom={index}
@@ -217,14 +235,31 @@ export function NavBar() {
                           Log in
                         </Button>
                       </Link>
-                      <Link to="/auth/sign-up" onClick={() => setIsOpen(false)}>
+                      {isBusinessPage && onBusinessContact ? (
                         <Button
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false)
+                            onBusinessContact()
+                          }}
                           variant="ghost"
                           className="h-10 w-full bg-[#ff0000] px-4 text-xs font-semibold text-[#FED45C] shadow-[2px_2px_0px_0px_#000000] hover:bg-[#ff0000]/80"
                         >
-                          Sign up
+                          Contact Us
                         </Button>
-                      </Link>
+                      ) : (
+                        <Link
+                          to={isBusinessPage ? '/contact-us' : '/auth/sign-up'}
+                          onClick={() => setIsOpen(false)}
+                        >
+                          <Button
+                            variant="ghost"
+                            className="h-10 w-full bg-[#ff0000] px-4 text-xs font-semibold text-[#FED45C] shadow-[2px_2px_0px_0px_#000000] hover:bg-[#ff0000]/80"
+                          >
+                            {isBusinessPage ? 'Contact Us' : 'Sign up'}
+                          </Button>
+                        </Link>
+                      )}
                     </div>
                   )}
                 </motion.div>

@@ -5,9 +5,12 @@ import {
   LockKeyhole,
   UsersRound,
 } from "lucide-react";
+import { useState } from "react";
 
+import { useCurrentUser } from "@/features/auth/hooks/use-auth";
 import { Footer } from "@/features/landing/components/Footer";
 import { NavBar } from "@/features/landing/components/NavBar";
+import { BusinessInquiryDialog } from "@/features/settings/components/BusinessInquiryDialog";
 
 const staff = [
   { name: "Ada Okafor", card: "Apcard 6+", pending: false },
@@ -165,7 +168,9 @@ function BusinessCard({ plus = false }: { plus?: boolean }) {
 }
 
 export function BusinessLandingPage() {
-  const contactUrl = "mailto:hello@abio.site?subject=Abio%20for%20Business";
+  const { data: user } = useCurrentUser();
+  const [contactDialogOpen, setContactDialogOpen] = useState(false);
+  const openContactDialog = () => setContactDialogOpen(true);
 
   return (
     <div className="min-h-screen scroll-smooth bg-[#fff9ed] font-sans text-[#211913] dark:bg-[#1c1612] dark:text-[#f5eee4]">
@@ -176,7 +181,7 @@ export function BusinessLandingPage() {
         Skip to content
       </a>
 
-      <NavBar />
+      <NavBar onBusinessContact={openContactDialog} />
 
       <main id="main" className="pt-[100px] md:pt-[110px]">
         <section
@@ -203,12 +208,13 @@ export function BusinessLandingPage() {
               for check-ins and access control for the spaces your team uses.
             </p>
             <div className="flex flex-wrap gap-3">
-              <a
-                href={contactUrl}
+              <button
+                type="button"
+                onClick={openContactDialog}
                 className="inline-flex min-h-11 items-center justify-center gap-3 bg-[#f20d12] px-5 py-2.5 text-[15px] font-bold text-[#fff8e8] shadow-[3px_3px_0_#080604] hover:bg-[#ce1115]"
               >
                 Contact us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              </button>
               <a
                 href="#how"
                 className="inline-flex min-h-11 items-center justify-center gap-3 border border-[#d7cbb9] px-5 py-2.5 text-[15px] font-bold hover:bg-[#fffdf8] dark:border-[#50453a] dark:hover:bg-[#261f19]"
@@ -316,17 +322,23 @@ export function BusinessLandingPage() {
               </h2>
               <p>Tell us how many people need cards and where they need access.</p>
             </div>
-            <a
-              href={contactUrl}
+            <button
+              type="button"
+              onClick={openContactDialog}
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-3 bg-[#f20d12] px-5 py-2.5 text-[15px] font-bold text-[#fff8e8] shadow-[3px_3px_0_#080604] hover:bg-[#ce1115]"
             >
               Contact us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            </button>
           </div>
         </section>
       </main>
 
-      <Footer />
+      <Footer onContactUs={openContactDialog} />
+      <BusinessInquiryDialog
+        user={user}
+        open={contactDialogOpen}
+        onOpenChange={setContactDialogOpen}
+      />
     </div>
   );
 }

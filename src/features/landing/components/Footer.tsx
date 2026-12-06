@@ -12,7 +12,7 @@ const socialLinks = [
   { platform: 'linkedin', href: 'https://www.linkedin.com/company/abio', label: 'LinkedIn' },
 ]
 
-export function Footer() {
+export function Footer({ onContactUs }: { onContactUs?: () => void } = {}) {
   const currentYear = new Date().getFullYear()
 
   return (
@@ -32,7 +32,19 @@ export function Footer() {
             <div className="flex flex-col space-y-3 text-xs text-white/70">
               <Link to="/template" className="transition-colors duration-200 hover:text-white">Themes</Link>
               <Link to="/store" className="transition-colors duration-200 hover:text-white">Store</Link>
-              <Link to="/contact-us" className="transition-colors duration-200 hover:text-white">Contact Us</Link>
+              {onContactUs ? (
+                <button
+                  type="button"
+                  onClick={onContactUs}
+                  className="text-left transition-colors duration-200 hover:text-white"
+                >
+                  Contact Us
+                </button>
+              ) : (
+                <Link to="/contact-us" className="transition-colors duration-200 hover:text-white">
+                  Contact Us
+                </Link>
+              )}
             </div>
           </div>
 

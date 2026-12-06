@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   Select,
@@ -48,7 +48,7 @@ const selectClass =
   "h-10 w-full border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 
 interface BusinessInquiryDialogProps {
-  user: User;
+  user?: User;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -61,8 +61,8 @@ export function BusinessInquiryDialog({
   const createMutation = useCreateBusinessInquiry();
 
   const [companyName, setCompanyName] = useState("");
-  const [fullName, setFullName] = useState(user.name ?? "");
-  const [email, setEmail] = useState(user.email ?? "");
+  const [fullName, setFullName] = useState(user?.name ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
   const [phone, setPhone] = useState("");
   const [companySize, setCompanySize] = useState("");
   const [industry, setIndustry] = useState("");
@@ -70,8 +70,8 @@ export function BusinessInquiryDialog({
 
   const reset = () => {
     setCompanyName("");
-    setFullName(user.name ?? "");
-    setEmail(user.email ?? "");
+    setFullName(user?.name ?? "");
+    setEmail(user?.email ?? "");
     setPhone("");
     setCompanySize("");
     setIndustry("");
@@ -82,6 +82,13 @@ export function BusinessInquiryDialog({
     onOpenChange(next);
     if (!next) reset();
   };
+
+  useEffect(() => {
+    if (open) {
+      setFullName(user?.name ?? "");
+      setEmail(user?.email ?? "");
+    }
+  }, [open, user?.email, user?.name]);
 
   const toggleFeature = (feature: string) => {
     setFeatures((prev) =>
@@ -106,36 +113,54 @@ export function BusinessInquiryDialog({
       return;
     }
 
-    createMutation.mutate(
-      {
-        companyName: companyName.trim(),
-        fullName: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        companySize,
-        industry,
-        features,
+    const inquiry = {
+      companyName: companyName.trim(),
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      companySize,
+      industry,
+      features,
+    };
+
+    if (!user) {
+      const body = [
+        `Company name: ${inquiry.companyName}`,
+        `Name: ${inquiry.fullName}`,
+        `Email: ${inquiry.email}`,
+        `Phone: ${inquiry.phone}`,
+        `Company size: ${inquiry.companySize}`,
+        `Industry: ${inquiry.industry}`,
+        `Features: ${inquiry.features.join(", ") || "None selected"}`,
+      ].join("\n");
+      window.location.href = `mailto:hello@abio.site?subject=${encodeURIComponent(
+        "Abio for Business inquiry",
+      )}&body=${encodeURIComponent(body)}`;
+      toast.warning("Continue in your email app", {
+        description: "Your inquiry details are ready to send to hello@abio.site.",
+      });
+      return;
+    }
+
+    createMutation.mutate(inquiry, {
+      onSuccess: () => {
+        toast.success("Sent!", {
+          description: "Our sales team will reach out within 24 hours.",
+        });
+        handleOpenChange(false);
       },
-      {
-        onSuccess: () => {
-          toast.success("Sent!", {
-            description: "Our sales team will reach out within 24 hours.",
-          });
-          handleOpenChange(false);
-        },
-        onError: (error) =>
-          toast.error("Could not send your details", {
-            description: getApiErrorMessage(error),
-          }),
-      },
-    );
+      onError: (error) =>
+        toast.error("Could not send your details", {
+          description: getApiErrorMessage(error),
+        }),
+    });
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto  sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Grow with Abio</DialogTitle>
+          <DialogTitle>Grow With Abio</DialogTitle>
           <DialogDescription>
             Tell us about your company. Our team will set up the perfect plan
             and reach out within 24 hours.
