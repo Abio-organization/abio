@@ -62,14 +62,14 @@ function StaffDashboardPreview() {
   return (
     <figure
       aria-label="Example Abio business dashboard"
-      className="relative isolate min-w-0 before:absolute before:-inset-[5%_-3%] before:-z-10 before:rotate-[-11deg] before:rounded-[50%] before:border before:border-dashed before:border-[#50453a] dark:before:border-[#50453a]"
+      className="relative isolate min-w-0 before:absolute before:-inset-[5%_-3%] before:-z-10 before:rotate-[-11deg] before:rounded-[0%] before:border before:border-dashed before:border-[#50453a] dark:before:border-[#50453a]"
     >
-      <div className="overflow-hidden rounded-lg border-2 border-[#17120e] bg-[#fffaf1] text-[#231b16] shadow-[7px_7px_0_#9c7129]">
+      <div className="overflow-hidden   border-2 border-[#17120e] bg-[#fffaf1] text-[#231b16] shadow-[7px_7px_0_#9c7129]">
         <div className="flex items-center gap-[5px] border-b border-[#cbbfae] bg-[#eae1d3] px-3 py-[9px]">
-          <span className="h-[7px] w-[7px] rounded-full bg-[#bdac95]" />
-          <span className="h-[7px] w-[7px] rounded-full bg-[#bdac95]" />
-          <span className="h-[7px] w-[7px] rounded-full bg-[#bdac95]" />
-          <span className="mx-auto w-[61%] rounded bg-[#fffaf1] text-center font-mono text-[10px] leading-[1.65] text-[#63584a]">
+          <span className="h-[7px] w-[7px]  bg-[#bdac95]" />
+          <span className="h-[7px] w-[7px]  bg-[#bdac95]" />
+          <span className="h-[7px] w-[7px]  bg-[#bdac95]" />
+          <span className="mx-auto w-[61%]  bg-[#fffaf1] text-center font-mono text-[10px] leading-[1.65] text-[#63584a]">
             abio.site / business
           </span>
         </div>
@@ -125,7 +125,7 @@ function StaffDashboardPreview() {
                   <td className="border-b border-[#e4dbcd] px-[5px] py-2">{person.card}</td>
                   <td className="border-b border-[#e4dbcd] px-[5px] py-2">
                     <span
-                      className={`inline-block whitespace-nowrap rounded-[20px] px-[7px] py-0.5 text-[9px] sm:text-[10px] ${
+                      className={`inline-block whitespace-nowrap rounded-[0px] px-[7px] py-0.5 text-[9px] sm:text-[10px] ${
                         person.pending
                           ? "bg-[#ffecb8] text-[#755004]"
                           : "bg-[#dcefdc] text-[#245936]"
@@ -190,7 +190,7 @@ export function BusinessLandingPage() {
           className="mx-auto grid w-[calc(100%-2rem)] items-center gap-11 py-[54px] md:w-[90%] lg:grid-cols-2 lg:gap-[6%] lg:py-[clamp(72px,8vw,130px)]"
         >
           <div>
-            <p className="mb-4 inline-flex items-center gap-[9px] text-xs font-bold uppercase tracking-[0.12em] text-[#992023] before:h-0.5 before:w-[23px] before:bg-current dark:text-[#ffd55d]">
+            <p className="mb-4 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-[#992023] dark:text-[#ffd55d]">
               Abio for Business
             </p>
             <h1
@@ -230,7 +230,7 @@ export function BusinessLandingPage() {
           id="features"
           className="mx-auto w-[calc(100%-2rem)] border-t border-[#d7cbb9] py-[clamp(48px,6vw,88px)] md:w-[90%] dark:border-[#50453a]"
         >
-          <p className="mb-4 inline-flex items-center gap-[9px] text-xs font-bold uppercase tracking-[0.12em] text-[#992023] before:h-0.5 before:w-[23px] before:bg-current dark:text-[#ffd55d]">
+          <p className="mb-4 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-[#992023] dark:text-[#ffd55d]">
             Features
           </p>
           <h2 className="font-satoshi mb-7 text-[clamp(33px,4vw,57px)] font-bold leading-[1.04] tracking-[-0.06em] text-[#5d2d2b] dark:text-[#f5eee4]">
@@ -258,7 +258,7 @@ export function BusinessLandingPage() {
           id="products"
           className="mx-auto w-[calc(100%-2rem)] border-t border-[#d7cbb9] py-[clamp(48px,6vw,88px)] md:w-[90%] dark:border-[#50453a]"
         >
-          <p className="mb-4 inline-flex items-center gap-[9px] text-xs font-bold uppercase tracking-[0.12em] text-[#992023] before:h-0.5 before:w-[23px] before:bg-current dark:text-[#ffd55d]">
+          <p className="mb-4 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-[#992023] dark:text-[#ffd55d]">
             Enterprise NFC cards
           </p>
           <h2 className="font-satoshi mb-7 text-[clamp(33px,4vw,57px)] font-bold leading-[1.04] tracking-[-0.06em] text-[#5d2d2b] dark:text-[#f5eee4]">
@@ -292,7 +292,7 @@ export function BusinessLandingPage() {
           id="how"
           className="mx-auto w-[calc(100%-2rem)] border-t border-[#d7cbb9] py-[clamp(48px,6vw,88px)] md:w-[90%] dark:border-[#50453a]"
         >
-          <p className="mb-4 inline-flex items-center gap-[9px] text-xs font-bold uppercase tracking-[0.12em] text-[#992023] before:h-0.5 before:w-[23px] before:bg-current dark:text-[#ffd55d]">
+          <p className="mb-4 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-[#992023] dark:text-[#ffd55d]">
             How it works
           </p>
           <h2 className="font-satoshi mb-7 text-[clamp(33px,4vw,57px)] font-bold leading-[1.04] tracking-[-0.06em] text-[#5d2d2b] dark:text-[#f5eee4]">

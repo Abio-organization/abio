@@ -259,7 +259,7 @@ export function AddLinkDialog() {
         Add link
       </DialogTrigger>
 
-      <DialogContent className="max-h-[92vh] w-[calc(100%-2rem)] max-w-[1080px] gap-0 overflow-y-auto border-0 bg-white p-6 text-foreground shadow-none sm:max-w-[1080px] sm:p-8 md:p-12">
+      <DialogContent className="max-h-[92vh] w-[calc(100%-2rem)] max-w-[1080px] gap-0 overflow-y-auto border-0 bg-white p-6 text-foreground shadow-none dark:bg-[#1C1611] sm:max-w-[1080px] sm:p-8 md:p-12">
         <DialogHeader className="mb-6 items-center md:mb-6">
           <DialogTitle className="m-0 text-center text-[26px] font-medium leading-tight text-foreground md:text-[30px]">
             Add Link
