@@ -31,6 +31,8 @@ export interface PhoneDisplayProps {
   links: Link[];
   className?: string;
   fullBleed?: boolean;
+  /** Only supplied by the mobile editor. Never navigate or count clicks here. */
+  onEdit?: (target: "Header" | "Buttons" | "Text" | "Wallpaper") => void;
   profileHeaderClassName?: string;
   contentClassName?: string;
   onAvatarClick?: () => void;
@@ -78,6 +80,7 @@ export function PhoneDisplay({
   links,
   className,
   fullBleed = false,
+  onEdit,
   profileHeaderClassName,
   contentClassName,
   onAvatarClick,
@@ -96,6 +99,14 @@ export function PhoneDisplay({
         <div
           className={`relative flex shrink-0 flex-col items-start gap-2 bg-white/90 p-4 backdrop-blur-xl ${profileHeaderClassName ?? ""}`}
         >
+          {onEdit && (
+            <button
+              type="button"
+              aria-label="Edit header"
+              className="absolute inset-0 z-10"
+              onClick={() => onEdit("Header")}
+            />
+          )}
           <div className="relative flex w-full items-center gap-3 pr-9">
             <button
               type="button"
@@ -141,7 +152,7 @@ export function PhoneDisplay({
                 type="button"
                 onClick={onShareProfile}
                 aria-label="Share profile"
-                className="absolute top-0 right-0 flex h-8 w-8 items-center justify-center bg-black/30 text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+                className={`${onEdit ? "z-20" : ""} absolute top-0 right-0 flex h-8 w-8 items-center justify-center bg-black/30 text-white backdrop-blur-sm transition-colors hover:bg-black/50`}
               >
                 <Share2 className="h-4 w-4" />
               </button>
@@ -156,6 +167,7 @@ export function PhoneDisplay({
                 setIsBioOpen(true);
               }}
               aria-label="Read full bio"
+              disabled={!!onEdit}
               className="h-full w-50 cursor-pointer border-0 bg-transparent p-0 text-left text-[12px] leading-4 font-medium text-neutral-800 [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED45C]"
             >
               {profile.bio.length > 30
@@ -185,6 +197,13 @@ export function PhoneDisplay({
         <div
           className={`flex-1 overflow-y-auto px-4 py-3 [&::-webkit-scrollbar]:hidden ${contentClassName ?? ""}`}
           style={{ ...backgroundStyle(selectedTheme), scrollbarWidth: "none" }}
+          onClick={
+            onEdit
+              ? (e) => {
+                  if (e.target === e.currentTarget) onEdit("Wallpaper");
+                }
+              : undefined
+          }
         >
           {visibleLinks.length > 0 ? (
             <div className="space-y-2">
@@ -199,7 +218,9 @@ export function PhoneDisplay({
                       buttonStyle.opacity,
                     ),
                     borderWidth:
-                      buttonStyle.borderColor !== "transparent" ? "1.5px" : "0px",
+                      buttonStyle.borderColor !== "transparent"
+                        ? "1.5px"
+                        : "0px",
                     borderStyle: "solid", // Add this - it was missing!
                     borderColor:
                       buttonStyle.borderColor === "transparent"
@@ -214,59 +235,98 @@ export function PhoneDisplay({
                     fontWeight: FONT_WEIGHT_CSS[fontStyle.weight ?? "regular"],
                   }}
                 >
-                  <a
-                    href={
-                      link.platform === "whatsapp"
-                        ? normalizeWhatsAppUrl(link.url)
-                        : link.url
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      void trackLinkClick(link.id).catch(() => {});
-                    }}
-                    aria-label={link.title}
-                    className="flex min-w-0 flex-1 items-center gap-2"
-                    style={{
-                      color: fontStyle.fillColor,
-                      fontFamily: fontStyle.fontFamily,
-                      fontWeight:
-                        FONT_WEIGHT_CSS[fontStyle.weight ?? "regular"],
-                      fontStyle: fontStyle.italic ? "italic" : "normal",
-                      textDecoration: fontStyle.underline
-                        ? "underline"
-                        : "none",
-                    }}
-                  >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                      {link.icon_link ? (
-                        <img
-                          src={link.icon_link}
-                          alt=""
-                          className="h-6 w-6 max-w-none object-cover"
+                  {onEdit ? (
+                    <>
+                      <button
+                        className="ab-link-icon"
+                        aria-label={`Style ${link.title} button`}
+                        onClick={() => onEdit("Buttons")}
+                      >
+                        {link.icon_link ? (
+                          <img
+                            src={link.icon_link}
+                            alt=""
+                            className="size-6 object-cover"
+                          />
+                        ) : (
+                          getPlatformIcon(link.platform, "text-[17px]")
+                        )}
+                      </button>
+                      <button
+                        className="ab-link-text truncate"
+                        aria-label={`Style ${link.title} text`}
+                        onClick={() => onEdit("Text")}
+                      >
+                        {link.title}
+                      </button>
+                      <button
+                        className="ab-link-options"
+                        aria-label={`Edit ${link.title} shape`}
+                        onClick={() => onEdit("Buttons")}
+                      >
+                        <MoreVertical
+                          className="h-4 w-4 opacity-60"
+                          aria-hidden
                         />
-                      ) : (
-                        getPlatformIcon(link.platform, "text-[17px]")
-                      )}
-                    </span>
-                    <span className="truncate text-[0.88rem] md:text-[12px] ">
-                      {link.title}
-                    </span>
-                  </a>
-                  {onShareLink ? (
-                    <button
-                      type="button"
-                      onClick={() => onShareLink(link)}
-                      aria-label={`Share ${link.title}`}
-                      className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center border-l border-current/15 opacity-70 hover:opacity-100"
-                    >
-                      <MoreVertical className="h-4 w-4" aria-hidden />
-                    </button>
+                      </button>
+                    </>
                   ) : (
-                    <MoreVertical
-                      className="h-4 w-4 shrink-0 opacity-60"
-                      aria-hidden
-                    />
+                    <>
+                      <a
+                        href={
+                          link.platform === "whatsapp"
+                            ? normalizeWhatsAppUrl(link.url)
+                            : link.url
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          void trackLinkClick(link.id).catch(() => {});
+                        }}
+                        aria-label={link.title}
+                        className="flex min-w-0 flex-1 items-center gap-2"
+                        style={{
+                          color: fontStyle.fillColor,
+                          fontFamily: fontStyle.fontFamily,
+                          fontWeight:
+                            FONT_WEIGHT_CSS[fontStyle.weight ?? "regular"],
+                          fontStyle: fontStyle.italic ? "italic" : "normal",
+                          textDecoration: fontStyle.underline
+                            ? "underline"
+                            : "none",
+                        }}
+                      >
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                          {link.icon_link ? (
+                            <img
+                              src={link.icon_link}
+                              alt=""
+                              className="h-6 w-6 max-w-none object-cover"
+                            />
+                          ) : (
+                            getPlatformIcon(link.platform, "text-[17px]")
+                          )}
+                        </span>
+                        <span className="truncate text-[0.88rem] md:text-[12px] ">
+                          {link.title}
+                        </span>
+                      </a>
+                      {onShareLink ? (
+                        <button
+                          type="button"
+                          onClick={() => onShareLink(link)}
+                          aria-label={`Share ${link.title}`}
+                          className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center border-l border-current/15 opacity-70 hover:opacity-100"
+                        >
+                          <MoreVertical className="h-4 w-4" aria-hidden />
+                        </button>
+                      ) : (
+                        <MoreVertical
+                          className="h-4 w-4 shrink-0 opacity-60"
+                          aria-hidden
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               ))}

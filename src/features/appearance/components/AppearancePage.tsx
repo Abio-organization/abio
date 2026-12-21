@@ -1,3 +1,4 @@
+import { MobileAppearance } from "../mobile/MobileAppearance";
 import { useBlocker } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Loader } from "@/shared/components/loader";
@@ -30,6 +31,32 @@ const TABS: { id: AppearanceTab; label: string }[] = [
 ];
 
 export function AppearancePage() {
+  const [media] = useState(() => window.matchMedia("(max-width: 767.98px)"));
+  const [mobile, setMobile] = useState(media.matches);
+  const [mobileDirty, setMobileDirty] = useState(false);
+  const desktopDirty = useAppearanceEditorStore((s) => s.isDirty);
+
+  // Keep the active editor mounted across rotation while a draft is in progress.
+  useEffect(() => {
+    const sync = () => {
+      if (!(mobile ? mobileDirty : desktopDirty)) setMobile(media.matches);
+    };
+    media.addEventListener("change", sync);
+    const frame = requestAnimationFrame(sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      media.removeEventListener("change", sync);
+    };
+  }, [media, mobile, desktopDirty, mobileDirty]);
+
+  return mobile ? (
+    <MobileAppearance onDirty={setMobileDirty} />
+  ) : (
+    <DesktopAppearance />
+  );
+}
+
+function DesktopAppearance() {
   const settingsQuery = useGetSettings();
   const { profile, links, isLoading: previewLoading } = usePhoneDisplayProps();
   const [tab, setTab] = useState<AppearanceTab>("style");
@@ -139,79 +166,72 @@ export function AppearancePage() {
 
   return (
     <div>
-       <div className="mb-6 flex items-center justify-between gap-3 md:mb-8">
-          <div className="flex items-center gap-2">
-            <UndoRedoControls />
-          </div>
-          <SaveBar />
+      <div className="mb-6 flex items-center justify-between gap-3 md:mb-8">
+        <div className="flex items-center gap-2">
+          <UndoRedoControls />
         </div>
-    <div className="flex flex-col gap-20 lg:grid lg:grid-cols-[320px_1fr]">
-      <section className="order-1 min-w-0 lg:order-2">
-        {/* <div className="mb-6 flex items-center justify-between gap-3 md:mb-8">
-          <div className="flex items-center gap-2">
-            <UndoRedoControls />
+        <SaveBar />
+      </div>
+      <div className="flex flex-col gap-20 lg:grid lg:grid-cols-[320px_1fr]">
+        <section className="order-1 min-w-0 lg:order-2">
+          <div className="mb-6 flex gap-20 border-b border-[#331400]/10 dark:border-[#F5EEE4]/10">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  "relative px-1 py-3 text-sm font-semibold",
+                  tab === t.id
+                    ? "text-[#331400] dark:text-[#F5EEE4]"
+                    : "text-[#666464] dark:text-[#F5EEE4]/50",
+                )}
+              >
+                {t.label}
+                {tab === t.id && (
+                  <span className="absolute right-0 bottom-0 left-0 h-0.5 bg-red-500" />
+                )}
+              </button>
+            ))}
           </div>
-          <SaveBar />
-        </div> */}
 
-        <div className="mb-6 flex gap-20 border-b border-[#331400]/10 dark:border-[#F5EEE4]/10">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={cn(
-                "relative px-1 py-3 text-sm font-semibold",
-                tab === t.id
-                  ? "text-[#331400] dark:text-[#F5EEE4]"
-                  : "text-[#666464] dark:text-[#F5EEE4]/50",
-              )}
-            >
-              {t.label}
-              {tab === t.id && (
-                <span className="absolute right-0 bottom-0 left-0 h-0.5 bg-red-500" />
-              )}
-            </button>
-          ))}
-        </div>
+          {tab === "style" && (
+            <ButtonAndFontTabs
+              buttonStyle={current.buttonStyle}
+              fontStyle={current.fontStyle}
+              onButtonStyleChange={(buttonStyle) => update({ buttonStyle })}
+              onFontStyleChange={(fontStyle) => update({ fontStyle })}
+            />
+          )}
+          {tab === "themes" && (
+            <ThemeSelector
+              selectedThemeId={selectedThemeId}
+              onSelect={handleThemeSelect}
+            />
+          )}
+          {tab === "wallpaper" && (
+            <WallpaperSelector
+              wallpaper={current.wallpaper}
+              onWallpaperChange={(wallpaper) => update({ wallpaper })}
+              onFileChange={setPendingWallpaperFile}
+            />
+          )}
+        </section>
 
-        {tab === "style" && (
-          <ButtonAndFontTabs
-            buttonStyle={current.buttonStyle}
-            fontStyle={current.fontStyle}
-            onButtonStyleChange={(buttonStyle) => update({ buttonStyle })}
-            onFontStyleChange={(fontStyle) => update({ fontStyle })}
-          />
-        )}
-        {tab === "themes" && (
-          <ThemeSelector
-            selectedThemeId={selectedThemeId}
-            onSelect={handleThemeSelect}
-          />
-        )}
-        {tab === "wallpaper" && (
-          <WallpaperSelector
-            wallpaper={current.wallpaper}
-            onWallpaperChange={(wallpaper) => update({ wallpaper })}
-            onFileChange={setPendingWallpaperFile}
-          />
-        )}
-      </section>
-
-      <aside className="flex justify-center order-2 lg:order-1  lg:sticky lg:top-8 lg:h-fit">
-        {previewLoading ? (
-          <Loader2 className="h-6 w-6 animate-spin text-[#331400]/50 dark:text-[#F5EEE4]/50" />
-        ) : (
-          <PhoneDisplay
-            buttonStyle={current.buttonStyle}
-            fontStyle={current.fontStyle}
-            selectedTheme={current.wallpaper}
-            profile={profile}
-            links={links}
-          />
-        )}
-      </aside>
-    </div>
+        <aside className="flex justify-center order-2 lg:order-1  lg:sticky lg:top-8 lg:h-fit">
+          {previewLoading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-[#331400]/50 dark:text-[#F5EEE4]/50" />
+          ) : (
+            <PhoneDisplay
+              buttonStyle={current.buttonStyle}
+              fontStyle={current.fontStyle}
+              selectedTheme={current.wallpaper}
+              profile={profile}
+              links={links}
+            />
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

@@ -2,15 +2,47 @@ import { DashboardLayout } from "@/features/dashboard/components/DashboardLayout
 import { useQuery } from "@tanstack/react-query";
 import { commerce } from "@/features/commerce/api";
 import { useAuthStore } from "@/features/auth/store/auth-store";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Search, ShoppingBag, ShoppingCart, ReceiptText } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useMemo, useRef, useState } from "react";
 
-import { Footer, NavBar } from "@/features/landing";
+import { Footer } from "@/features/landing";
+import { cn } from "@/shared/lib/utils";
 
 import { useCatalog } from "../catalog";
+import {
+  activeFilterCount,
+  browseProducts,
+  colorFacets,
+  emptyFilters,
+  typeCounts,
+  typeLabels,
+  type CatalogFilters,
+  type ProductTypeFilter,
+  type SortKey,
+} from "../lib/catalog-filters";
 import { useCartCount } from "../store/cart-store";
-import { ProductCard } from "./ProductCard";
+import type { Product } from "../types";
+import {
+  EmptyResults,
+  PAGE_SIZE,
+  Pagination,
+  ProductGrid,
+  ProductGridSkeleton,
+} from "./ProductGrid";
+import {
+  FilterDrawer,
+  FilterSidebar,
+  SortSelect,
+  ViewToggle,
+} from "./ProductFilters";
+import { ProductSearch } from "./ProductSearch";
+import {
+  CartLink,
+  CategoryNav,
+  OrdersLink,
+  StoreHeader,
+} from "./StoreHeader";
+import { FeaturedProducts, StoreHero } from "./StoreHero";
 
 export function StorePage({ embedded = false }: { embedded?: boolean }) {
   const authenticated = useAuthStore((s) => s.isAuthenticated);
@@ -22,6 +54,19 @@ export function StorePage({ embedded = false }: { embedded?: boolean }) {
     <StoreContent embedded={embedded} publicEntry={!embedded} />
   );
 }
+
+/** Guest cart + signed-in server cart, counted exactly as before. */
+function useStoreCartCount() {
+  const guestCount = useCartCount();
+  const userId = useAuthStore((s) => s.user?.id);
+  const accountCart = useQuery({
+    queryKey: ["commerce", "cart-count", userId],
+    queryFn: () => commerce.cart(),
+    enabled: !!userId,
+  });
+  return { cartCount: guestCount + (accountCart.data?.itemCount ?? 0), userId };
+}
+
 function StoreContent({
   embedded,
   publicEntry,
@@ -30,137 +75,257 @@ function StoreContent({
   publicEntry: boolean;
 }) {
   const catalog = useCatalog();
-  const products = catalog.data ?? [];
-  const [searchQuery, setSearchQuery] = useState("");
+  const products = useMemo(() => catalog.data ?? [], [catalog.data]);
   const navigate = useNavigate();
-  const guestCount = useCartCount();
-  const userId = useAuthStore((s) => s.user?.id);
-  const accountCart = useQuery({
-    queryKey: ["commerce", "cart-count", userId],
-    queryFn: () => commerce.cart(),
-    enabled: !!userId,
-  });
-  const cartCount = guestCount + (accountCart.data?.itemCount ?? 0);
+  const { cartCount, userId } = useStoreCartCount();
 
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(searchQuery.toLowerCase()),
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filters, setFiltersState] = useState<CatalogFilters>(emptyFilters);
+  const [sort, setSortState] = useState<SortKey>("featured");
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const [page, setPage] = useState(1);
+  const [resetKey, setResetKey] = useState(0);
+  const resultsRef = useRef<HTMLElement>(null);
+
+  const results = useMemo(
+    () => browseProducts(products, searchQuery, filters, sort),
+    [products, searchQuery, filters, sort],
+  );
+  const counts = useMemo(() => {
+    const t = typeCounts(products);
+    return { all: products.length, ...t };
+  }, [products]);
+  const colors = useMemo(() => colorFacets(products), [products]);
+
+  const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageItems = results.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
   );
 
+  const filtering = activeFilterCount(filters) > 0;
+  const searching = searchQuery.trim().length > 0;
+  const browsingAll = !filtering && !searching;
+  // Dashboards are narrower, so the sidebar only appears on wider screens there.
+  const sidebarAt = embedded ? "xl" : "lg";
+
+  const scrollToResults = () =>
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const setFilters = (next: CatalogFilters) => {
+    if (next === emptyFilters) setResetKey((k) => k + 1);
+    setFiltersState(next);
+    setPage(1);
+  };
+  const setType = (type: ProductTypeFilter) =>
+    setFilters({ ...filters, type });
+  const setSearch = (value: string) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+  const setSort = (value: SortKey) => {
+    setSortState(value);
+    setPage(1);
+  };
+  const resetAll = () => {
+    setSearchQuery("");
+    setFilters(emptyFilters);
+  };
+
+  const openProduct = (product: Product) =>
+    void navigate({
+      to: "/store/$slug",
+      params: { slug: product.slug },
+      search: { from: publicEntry ? "/store" : "/dashboard/store" },
+    });
+
+  const search = (
+    <ProductSearch
+      products={products}
+      value={searchQuery}
+      onChange={setSearch}
+      onOpen={openProduct}
+    />
+  );
+  const categoryNav = (
+    <CategoryNav value={filters.type} counts={counts} onChange={setType} />
+  );
+  const panelProps = {
+    filters,
+    onChange: setFilters,
+    typeCounts: counts,
+    colors,
+    resetKey,
+  };
+
+  const title =
+    filters.type === "all" ? "All Products" : typeLabels[filters.type];
+
   return (
-    <>
-      <div
-        className={`relative overflow-x-hidden  text-[#331400] dark:bg-[#1C1611] dark:text-[#F5EEE4] ${embedded ? "flex h-full min-h-0 flex-col overflow-y-hidden" : "min-h-screen"}`}
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, #33140010 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
-        }}
-      >
-        {!embedded && <NavBar />}
+    <div
+      className={cn(
+        "relative overflow-x-clip bg-white text-[#331400] dark:bg-[#1C1611] dark:text-[#F5EEE4]",
+        embedded ? "flex h-full min-h-0 flex-col overflow-y-hidden" : "min-h-screen",
+      )}
+    >
+      {!embedded && (
+        <StoreHeader
+          search={search}
+          cartCount={cartCount}
+          categories={categoryNav}
+        />
+      )}
 
-        <div className={embedded ? "shrink-0 pt-2 md:pt-6" : "pt-40 pb-0"}>
-          <div
-            className={`mx-auto flex w-full flex-col gap-3 border-b border-[#331400]/10 px-4 pb-4 sm:flex-row sm:items-end sm:justify-between dark:border-[#F5EEE4]/10 ${
-              embedded ? "px-0" : ""
-            } ${publicEntry ? "max-w-7xl" : "max-w-8xl"}`}
-          >
-            <div>
-              <h1 className="text-3xl font-semibold text-[#1a0800] dark:text-[#F5EEE4]">
-                All Products
-              </h1>
-            </div>
-
-            <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:items-center md:gap-4">
-              <div className="flex w-full items-center justify-between gap-4 md:justify-start">
-                <p className="text-xs font-medium text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                  {filteredProducts.length} products
-                </p>
-
-                <Link
-                  to="/store/cart"
-                  aria-label={`Open cart${cartCount ? `, ${cartCount} items` : ""}`}
-                  className="relative flex h-10 w-10 items-center justify-center text-[#331400] transition-colors hover:bg-[#331400]/5 dark:text-[#F5EEE4] dark:hover:bg-[#F5EEE4]/10"
-                >
-                  <ShoppingCart className="h-5 w-5 text-[#331400] dark:text-[#F5EEE4]" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-0 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#FED45C] text-xs font-bold text-[#331400]">
-                      {cartCount}
-                    </span>
-                  )}
-                </Link>
-              </div>
-
-              {userId && (
-                <Link
-                  to="/orders"
-                  className="inline-flex h-10 items-center justify-center gap-2 border border-[#331400]/15 px-4 text-sm font-medium text-[#331400] transition-colors hover:bg-[#331400]/5 dark:border-[#F5EEE4]/20 dark:text-[#F5EEE4] dark:hover:bg-[#F5EEE4]/10"
-                >
-                  <ReceiptText className="h-4 w-4" />
-                  Orders
-                </Link>
-              )}
-              <div className="relative w-full md:w-64">
-                <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#331400]/45 dark:text-[#F5EEE4]/45" />
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  className="h-10 w-full border border-[#331400]/20 bg-white/50 py-2 pr-4 pl-9 text-sm text-[#331400] outline-none placeholder:text-[#331400]/40 focus:border-[#331400] focus:ring-1 focus:ring-[#331400] dark:border-[#3A2C20] dark:bg-[#2B2119] dark:text-[#F5EEE4] dark:placeholder:text-[#F5EEE4]/40 dark:focus:border-[#FED45C]"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
+      {embedded && (
+        <div className="shrink-0 border-b border-[#331400]/10 pt-2 md:pt-4 dark:border-[#F5EEE4]/10">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1 md:max-w-xl">{search}</div>
+            <div className="ml-auto flex items-center gap-1">
+              {userId && <OrdersLink />}
+              <CartLink count={cartCount} />
             </div>
           </div>
+          {categoryNav}
         </div>
+      )}
 
-        <div
-          className={`w-full ${embedded ? "min-h-0 flex-1 overflow-y-auto py-4" : "mx-auto max-w-7xl px-4 py-8"}`}
-        >
-          {catalog.isPending ? (
-            <p
-              role="status"
-              className="py-10 text-center text-sm text-[#331400]/60 dark:text-[#F5EEE4]/60"
-            >
-              Loading products…
-            </p>
-          ) : catalog.isError ? (
-            <div
-              role="alert"
-              className="border border-[#331400]/15 bg-white p-5 text-sm dark:border-[#F5EEE4]/15 dark:bg-[#2B2119] dark:text-[#F5EEE4]"
-            >
-              Could not load products.{" "}
-              <button onClick={() => void catalog.refetch()}>Try again</button>
-            </div>
-          ) : filteredProducts.length === 0 ? (
-            <div className="py-12 text-center">
-              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-[#331400]/5 dark:bg-[#F5EEE4]/5">
-                <ShoppingBag className="h-10 w-10 text-[#331400]/30 dark:text-[#F5EEE4]/30" />
-              </div>
-              <p className="text-[#331400]/50 dark:text-[#F5EEE4]/50">
-                No products found
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-6 lg:grid-cols-4">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onClick={() =>
-                    void navigate({
-                      to: "/store/$slug",
-                      params: { slug: product.slug },
-                      search: { from: publicEntry ? "/" : "/dashboard/store" },
-                    })
-                  }
+      <div
+        className={cn(
+          "w-full",
+          embedded
+            ? "min-h-0 flex-1 overflow-y-auto py-4"
+            : "mx-auto w-[95%] py-5 md:w-[90%] md:py-6",
+        )}
+      >
+        <div className="flex flex-col gap-10 md:gap-14">
+          {browsingAll && currentPage === 1 && (
+            <>
+              <StoreHero
+                products={products}
+                hasCustom={counts.custom > 0}
+                onShopAll={() => {
+                  setType("all");
+                  scrollToResults();
+                }}
+                onCustomise={() => {
+                  setType("custom");
+                  scrollToResults();
+                }}
+              />
+              {/* Only worth a separate row when the catalogue is big enough
+                  that featured items would not just repeat the grid below. */}
+              {products.length > PAGE_SIZE && (
+                <FeaturedProducts
+                  products={products}
+                  wide={!embedded}
+                  onOpen={openProduct}
                 />
-              ))}
-            </div>
+              )}
+            </>
           )}
-        </div>
 
-        {!embedded && <Footer />}
+          <section
+            id="store-results"
+            ref={resultsRef}
+            aria-labelledby="store-title"
+            className="scroll-mt-48 md:scroll-mt-36"
+          >
+            <div className="flex items-start gap-8">
+              {!catalog.isPending && !catalog.isError && products.length > 0 && (
+                <div className={cn("hidden", sidebarAt === "lg" ? "lg:block" : "xl:block")}>
+                  <FilterSidebar {...panelProps} />
+                </div>
+              )}
+
+              <div className="flex min-w-0 flex-1 flex-col gap-5">
+                <div className="flex flex-col gap-4 border-b border-[#331400]/10 pb-4 md:flex-row md:items-end md:justify-between dark:border-[#F5EEE4]/10">
+                  <div>
+                    <h1
+                      id="store-title"
+                      className="text-2xl font-bold tracking-tight text-[#1a0800] md:text-3xl dark:text-[#F5EEE4]"
+                    >
+                      {title}{" "}
+                      {!catalog.isPending && (
+                        <span className="text-sm font-medium text-[#331400]/60 md:text-base dark:text-[#F5EEE4]/60">
+                          ({results.length}{" "}
+                          {results.length === 1 ? "product" : "products"})
+                        </span>
+                      )}
+                    </h1>
+                    <p className="mt-1 text-sm text-[#331400]/65 dark:text-[#F5EEE4]/65">
+                      {searching
+                        ? `Results for “${searchQuery.trim()}”`
+                        : "Discover products selected for you."}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <FilterDrawer
+                      {...panelProps}
+                      resultCount={results.length}
+                      className={cn(
+                        "flex-1 sm:flex-none",
+                        sidebarAt === "lg" ? "lg:hidden" : "xl:hidden",
+                      )}
+                    />
+                    <SortSelect
+                      value={sort}
+                      onChange={setSort}
+                      className="flex-1 sm:w-56 sm:flex-none"
+                    />
+                    <ViewToggle value={view} onChange={setView} />
+                  </div>
+                </div>
+
+                {catalog.isPending ? (
+                  <ProductGridSkeleton view={view} wide={!embedded} />
+                ) : catalog.isError ? (
+                  <div
+                    role="alert"
+                    className="flex flex-col items-start gap-3 border border-[#331400]/15 bg-white p-5 text-sm dark:border-[#F5EEE4]/15 dark:bg-[#2B2119] dark:text-[#F5EEE4]"
+                  >
+                    <p className="font-semibold">Could not load products.</p>
+                    <p className="text-[#331400]/65 dark:text-[#F5EEE4]/65">
+                      Check your connection and try again.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void catalog.refetch()}
+                      className="h-10 border-r-[3px] border-b-[3px] border-[#1a0800] bg-[#FED45C] px-5 font-semibold text-[#1a0800] dark:border-[#F5EEE4]"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : results.length === 0 ? (
+                  <EmptyResults
+                    searching={products.length > 0}
+                    onReset={resetAll}
+                  />
+                ) : (
+                  <>
+                    <ProductGrid
+                      products={pageItems}
+                      view={view}
+                      wide={!embedded}
+                      onOpen={openProduct}
+                    />
+                    <Pagination
+                      page={currentPage}
+                      pageCount={pageCount}
+                      onPage={(n) => {
+                        setPage(n);
+                        scrollToResults();
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
-    </>
+
+      {!embedded && <Footer />}
+    </div>
   );
 }

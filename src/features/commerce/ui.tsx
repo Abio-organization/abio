@@ -9,11 +9,13 @@ export function CommerceLayout({
   back = "/store",
   backLabel = "Continue shopping",
   productDetail = false,
+  hideBrandHeader = false,
 }: {
   children: ReactNode;
   back?: string;
   backLabel?: string;
   productDetail?: boolean;
+  hideBrandHeader?: boolean;
 }) {
   const authenticated = useAuthStore((s) => s.isAuthenticated);
   const content = (
@@ -24,7 +26,7 @@ export function CommerceLayout({
           : "min-h-screen"
       }`}
     >
-      {!authenticated && (
+      {!authenticated && !hideBrandHeader && (
         <header className="mx-auto flex w-full max-w-8xl shrink-0 items-center px-4 py-4 sm:px-6">
           <Link to="/">
             <img src="/icons/A.bio.svg" alt="Abio" width={38} height={38} />
