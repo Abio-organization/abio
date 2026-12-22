@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowUpRight,
+  ChevronRight,
+  X,
   Bell,
   CreditCard,
   LogOut,
   MoreHorizontal,
+  Search,
   Settings as SettingsIcon,
   UserRound,
 } from "lucide-react";
 
+import { Dialog } from "@base-ui/react/dialog";
+import { useQuery } from "@tanstack/react-query";
+import { getAllLinks } from "@/features/links/api/links.api";
+import { queryKeys } from "@/shared/lib/query-keys";
+import { normalizeWhatsAppUrl } from "@/features/onboarding/data";
 import { Moon, Sun } from "lucide-react";
 
 import { useLogout } from "@/features/auth/hooks/use-auth";
@@ -64,25 +73,29 @@ function NavLink({
       className={
         orientation === "vertical"
           ? "group flex flex-col items-center gap-1 px-3 py-2.5 text-[#331400]/50 hover:bg-[#331400]/5 hover:text-[#331400] [&.active]:bg-[#FED45C]/20 [&.active]:text-[#331400] dark:text-[#F5EEE4]/40 dark:hover:bg-white/5 dark:hover:text-[#F5EEE4] dark:[&.active]:bg-[#FED45C]/10 dark:[&.active]:text-[#F5EEE4]"
-          : "flex flex-1 flex-col items-center gap-0.5 py-1 text-[#331400]/50 transition-colors [&.active]:bg-[#331400]/[0.06] [&.active]:text-[#331400] dark:text-[#F5EEE4]/50 dark:[&.active]:bg-white/10 dark:[&.active]:text-[#F5EEE4]"
+          : "ab-tab"
       }
     >
       {({ isActive }) => (
         <>
           {item.Icon ? (
             <item.Icon
-              className="h-6 w-6 shrink-0"
+              className={`${orientation === "horizontal" ? "h-5 w-5" : "h-6 w-6"} shrink-0`}
               strokeWidth={isActive ? 2.25 : 1.75}
             />
           ) : (
             <img
               src={isActive ? item.activeIcon : item.icon}
-              alt={item.title}
-              className="h-8 w-8 object-contain dark:invert"
+              alt=""
+              className={`${orientation === "horizontal" ? "ab-tab-art" : "h-8 w-8"} object-contain dark:invert`}
             />
           )}
 
-          <span className="text-[10px] font-medium">{item.title}</span>
+          <span
+            className={`${orientation === "horizontal" ? "ab-tab-label" : "text-[10px]"} font-medium`}
+          >
+            {item.title}
+          </span>
         </>
       )}
     </Link>
@@ -265,36 +278,246 @@ export function DashboardLayout({ children }: { children?: ReactNode }) {
 
       {/* Dashboard content */}
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 pb-20 md:p-8 md:pb-8">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 pb-[calc(104px+env(safe-area-inset-bottom))] md:p-8 md:pb-8">
           {children ?? <Outlet />}
         </main>
       </div>
 
-      {/* Mobile navigation */}
-
-      <nav
-        className="
-    fixed inset-x-3
-    bottom-[max(0.75rem,env(safe-area-inset-bottom))]
-    z-30 mx-auto flex max-w-lg items-center gap-1
-    overflow-hidden rounded-none
-    border border-white/60
-    bg-white/[0.06]
-    p-1.5
-    shadow-[0_12px_40px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.7)]
-    backdrop-blur-[45px]
-    backdrop-saturate-[200%]
-    [-webkit-backdrop-filter:blur(45px)_saturate(200%)]
-    dark:border-white/20
-    dark:bg-white/[0.04]
-    dark:shadow-[0_12px_40px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)]
-    md:hidden
-  "
-      >
-        {NAV_ITEMS.map((item) => (
-          <NavLink key={item.url} item={item} orientation="horizontal" />
-        ))}
-      </nav>
+      <MobileNavigation />
     </div>
   );
 }
+
+function MobileNavigation() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [open]);
+  return (
+    <nav aria-label="Main navigation" className="ab-nav md:hidden">
+      <style>{navStyles}</style>
+      {/* Position the path at the midpoint without stretching its circular recess. */}
+      <svg
+        aria-hidden="true"
+        className="ab-nav-surface"
+        width="100%"
+        height="100%"
+      >
+        <svg x="50%" overflow="visible">
+          <path
+            d="M-900 .5 H-48 C-38 .5 -34 23 -30 32 A33 33 0 0 0 30 32 C34 23 38 .5 48 .5 H900 V320 H-900 Z"
+            fill="var(--nav-paper)"
+            stroke="var(--nav-line)"
+            strokeWidth="1"
+          />
+        </svg>
+      </svg>
+      {NAV_ITEMS.slice(0, 2).map((item) => (
+        <NavLink key={item.url} item={item} orientation="horizontal" />
+      ))}
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger
+          className="ab-nav-search"
+          aria-label="Search"
+          onClick={() => {
+            if (
+              !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ) {
+              try {
+                navigator.vibrate?.(8);
+              } catch {
+                /* Optional on supported devices. */
+              }
+            }
+          }}
+        >
+          <span className="ab-nav-disc">
+            <Search aria-hidden="true" size={23} strokeWidth={2.2} />
+          </span>
+        </Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="ab-search-dim fixed inset-0 z-50 bg-black/35 backdrop-blur-xs" />
+          <Dialog.Popup
+            className="ab-search-sheet fixed inset-x-0 top-0 z-50 flex max-h-[82dvh] flex-col bg-white px-4 pb-4 pt-[calc(12px+env(safe-area-inset-top))] text-black shadow-xl outline-none dark:bg-[#161616] dark:text-white"
+            initialFocus={true}
+          >
+            <SearchContents close={() => setOpen(false)} />
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+      {NAV_ITEMS.slice(2).map((item) => (
+        <NavLink key={item.url} item={item} orientation="horizontal" />
+      ))}
+    </nav>
+  );
+}
+
+function SearchContents({ close }: { close: () => void }) {
+  const [text, setText] = useState("");
+  const query = text.trim().toLowerCase();
+  const {
+    data = [],
+    isError,
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.links,
+    queryFn: async () => (await getAllLinks()).data,
+    enabled: !!query,
+    staleTime: 30000,
+  });
+  const pages = NAV_ITEMS.filter((item) =>
+    item.title.toLowerCase().includes(query),
+  );
+  const results = query
+    ? data.flatMap((link) => {
+        const href =
+          link.platform === "whatsapp"
+            ? normalizeWhatsAppUrl(link.url)
+            : link.url;
+        if (
+          !/^https?:\/\//i.test(href) ||
+          ![link.title, link.platform, link.url]
+            .join(" ")
+            .toLowerCase()
+            .includes(query)
+        )
+          return [];
+        return [{ ...link, href }];
+      })
+    : [];
+  const row =
+    "flex min-h-13 items-center gap-3 border-b border-current/10 px-1 text-sm font-medium active:bg-current/5";
+  return (
+    <>
+      <Dialog.Title className="sr-only">Search Abio</Dialog.Title>
+      <div className="flex items-center gap-3 border-b border-current pb-2">
+        <Search aria-hidden="true" size={21} />
+        <input
+          type="search"
+          placeholder="Search pages and links"
+          aria-label="Search pages and links"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          className="h-11 min-w-0 flex-1 rounded-none bg-transparent text-base outline-none"
+          autoComplete="off"
+        />
+        <Dialog.Close
+          aria-label="Close search"
+          className="grid size-11 place-items-center"
+        >
+          <X size={20} />
+        </Dialog.Close>
+      </div>
+      <div className="overflow-y-auto overscroll-contain pb-2">
+        {!!pages.length && (
+          <h3 className="mt-5 text-xs font-medium opacity-60">Dashboard</h3>
+        )}
+        {pages.map((item) => (
+          <Link key={item.url} to={item.url} onClick={close} className={row}>
+            <img className="size-7 dark:invert" src={item.icon} alt="" />
+            {item.title}
+            <ChevronRight className="ml-auto opacity-50" size={17} />
+          </Link>
+        ))}
+        {!!results.length && (
+          <h3 className="mt-5 text-xs font-medium opacity-60">Your links</h3>
+        )}
+        {results.map((link) => (
+          <a
+            key={link.id}
+            href={link.href}
+            onClick={close}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={row}
+          >
+            <span className="min-w-0 py-2">
+              <span className="block truncate">{link.title}</span>
+              <span className="block truncate text-xs opacity-60">
+                {link.href}
+              </span>
+            </span>
+            <ArrowUpRight size={18} className="ml-auto shrink-0" />
+          </a>
+        ))}
+        <div role="status" className="text-sm">
+          {query && isLoading && <p className="py-5">Searching links…</p>}
+          {query && isError && (
+            <button onClick={() => void refetch()} className="py-5 underline">
+              Retry loading links
+            </button>
+          )}
+          {query &&
+            !isLoading &&
+            !isError &&
+            !pages.length &&
+            !results.length && (
+              <p className="py-5">No matching pages or links.</p>
+            )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const navStyles = `
+.ab-nav {
+  --nav-paper:#fff; --nav-ink:#100f0e; --nav-muted:#666563;
+  --nav-line:rgba(0,0,0,.13); --nav-active:#f4f4f3;
+  position:fixed; bottom:0; inset-inline:0; z-index:30;
+  padding:0 max(3px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(3px,env(safe-area-inset-left));
+  grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:68px;
+  isolation:isolate; color:var(--nav-muted);
+}
+@media(max-width:47.999rem){.ab-nav{display:grid}}
+.dark .ab-nav{
+  --nav-paper:#111; --nav-ink:#fff; --nav-muted:#bbb;
+  --nav-line:rgba(255,255,255,.18); --nav-active:#242424
+}
+.ab-nav-surface{
+  position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
+  filter:drop-shadow(0 -3px 9px rgba(0,0,0,.055))
+}
+.ab-tab,.ab-nav-search{
+  position:relative;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;
+  min-width:0; padding-bottom:10px; gap:2px; border-radius:0;
+  cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  transition:color .16s;
+}
+.ab-tab::before{
+  content:"";position:absolute;inset:6px 2px;z-index:-1;
+  background:var(--nav-active);opacity:0;transition:opacity .18s;
+}
+.ab-tab.active,.ab-tab:active,.ab-nav-search:active{color:var(--nav-ink)}
+.ab-tab.active::before,.ab-tab:active::before{opacity:1}
+.ab-tab-label{font-size:clamp(10px,2.85vw,11.5px);letter-spacing:-.015em;line-height:16px;white-space:nowrap}
+.ab-tab.active .ab-tab-label{font-weight:650}
+.ab-tab-art{height:32px;width:32px;opacity:.84;transition:transform .22s ease,opacity .2s}
+.ab-tab[href$="/store"] .ab-tab-art{width:28px}
+.ab-tab.active .ab-tab-art{opacity:1;transform:translateY(-1px)}
+.ab-tab:active .ab-tab-art{transform:scale(.9)}
+.ab-nav-disc{
+  position:absolute;top:-6px;display:grid;place-items:center;
+  width:50px;height:50px;border-radius:50%;background:#101010;color:#fed45c;
+  box-shadow:0 4px 9px #0002,0 1px 3px #0002,inset 0 0 0 1px #ffffff17;
+  transition:transform .32s cubic-bezier(.2,1.75,.4,1);
+}
+.dark .ab-nav-disc{background:#050505;box-shadow:0 4px 10px #0005,inset 0 0 0 1px #ffffff35}
+.ab-nav-search:active .ab-nav-disc{transform:translateY(2px) scale(.91);transition-duration:.09s}
+.ab-nav :focus-visible{outline:2px solid var(--nav-ink);outline-offset:-4px}
+.ab-search-sheet{transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .17s}
+.ab-search-dim{transition:opacity .2s}
+.ab-search-sheet:is([data-starting-style],[data-ending-style]){opacity:0; transform:translateY(-18px)}
+.ab-search-dim:is([data-starting-style],[data-ending-style]){opacity:0}
+@media(prefers-reduced-motion:reduce){
+ .ab-nav *,.ab-nav *::before,.ab-search-sheet,.ab-search-dim{transition:none!important}
+ .ab-nav .ab-nav-disc,.ab-nav .ab-tab-art,.ab-search-sheet{transform:none!important}
+}
+`;

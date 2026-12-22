@@ -62,7 +62,7 @@ export function ProfilePage() {
           </div>
 
           <div className="pointer-events-none sticky bottom-0 z-20 mt-4 flex justify-center pb-2">
-            <div className="pointer-events-auto w-full">
+            <div className="pointer-events-auto w-auto md:w-full">
               <AddLinkDialog />
             </div>
           </div>

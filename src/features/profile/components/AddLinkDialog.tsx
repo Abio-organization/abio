@@ -251,11 +251,11 @@ export function AddLinkDialog() {
         render={
           <button
             type="button"
-            className="flex w-full items-center justify-center gap-2 bg-[#331400] py-3 text-sm font-semibold text-[#FED45C] shadow-[4px_4px_0px_0px_#000000] hover:bg-[#4a2c1a] dark:bg-[#FED45C] dark:text-[#331400]"
+            className="flex w-auto items-center justify-center gap-1.5 border border-white/50 bg-white/10 px-4 py-2 text-xs font-semibold text-[#331400] shadow-[0_4px_16px_rgba(51,20,0,0.12),inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-md hover:bg-white/20 dark:border-white/20 dark:bg-white/10 dark:text-[#FED45C] dark:hover:bg-white/15 md:w-full md:gap-2 md:border-0 md:bg-[#331400] md:px-0 md:py-3 md:text-sm md:text-[#FED45C] md:shadow-[4px_4px_0px_0px_#000000] md:hover:bg-[#4a2c1a] md:dark:bg-[#FED45C] md:dark:text-[#331400]"
           />
         }
       >
-        <Plus className="h-4 w-4" />
+        <Plus className="h-3.5 w-3.5 md:h-4 md:w-4" />
         Add link
       </DialogTrigger>
 

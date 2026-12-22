@@ -1,5 +1,5 @@
 import { QRCodeCanvas } from "qrcode.react";
-import { useNavigate, Link } from "@tanstack/react-router";
+import { useBlocker, useNavigate, Link } from "@tanstack/react-router";
 import {
   Bell,
   Copy,
@@ -13,7 +13,7 @@ import {
   Share2,
   Sun,
   UserRound,
-  X,
+  ChevronLeft,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,6 +24,8 @@ import {
   FaXTwitter,
 } from "react-icons/fa6";
 
+import { Dialog as PreviewDialog } from "@base-ui/react/dialog";
+import { ensureGoogleFontsLoaded } from "@/features/appearance/lib";
 import { PhoneDisplay } from "@/shared/components/PhoneDisplay";
 import { useAuthUser } from "@/features/auth";
 import { useLogout } from "@/features/auth/hooks/use-auth";
@@ -53,7 +55,25 @@ export function SharePanel({ username }: SharePanelProps) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
-  const phonePreview = usePhoneDisplayProps();
+  const previewButton = useRef<HTMLButtonElement>(null);
+  useBlocker({
+    disabled: !isPreviewOpen,
+    enableBeforeUnload: false,
+    shouldBlockFn: ({ action }) => {
+      if (action !== "BACK") return false;
+      setIsPreviewOpen(false);
+      return true;
+    },
+  });
+  useEffect(() => {
+    if (!isPreviewOpen) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const close = () => {
+      if (desktop.matches) setIsPreviewOpen(false);
+    };
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, [isPreviewOpen]);
 
   useEffect(() => {
     const handleDocumentClick = (event: MouseEvent) => {
@@ -121,7 +141,14 @@ export function SharePanel({ username }: SharePanelProps) {
         </button>
         <button
           type="button"
-          onClick={() => setIsPreviewOpen(true)}
+          ref={previewButton}
+          aria-label="Preview"
+          aria-haspopup="dialog"
+          aria-expanded={isPreviewOpen}
+          onClick={() => {
+            pulse();
+            setIsPreviewOpen(true);
+          }}
           disabled={!profileLink}
           className="flex h-10 lg:hidden w-10 items-center justify-center border shadow-lg border-[#331400]/15 text-[#331400] hover:bg-[#331400]/5 disabled:opacity-40 dark:border-[#F5EEE4]/15 dark:text-[#F5EEE4]"
         >
@@ -246,37 +273,23 @@ export function SharePanel({ username }: SharePanelProps) {
         )}
       </div>
 
-      {isPreviewOpen && profileLink && (
-        <div
-          className="fixed inset-0 z-[70] bg-black/75 dark:bg-white/15 backdrop-blur-sm"
-          onClick={() => setIsPreviewOpen(false)}
+      {profileLink && (
+        <PreviewDialog.Root
+          open={isPreviewOpen}
+          onOpenChange={setIsPreviewOpen}
         >
-          <button
-            type="button"
-            aria-label="Close preview"
-            onClick={() => setIsPreviewOpen(false)}
-            className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center  border border-[#331400]/15 bg-white text-[#331400] shadow-lg dark:border-[#F5EEE4]/15 dark:bg-[#1D1D1D] dark:text-[#F5EEE4]"
-          >
-            <X className="h-5 w-5" />
-          </button>
-
-          <div className="relative flex h-full w-full items-center justify-center px-3 py-6">
-            {phonePreview.isLoading ? (
-              <div className="flex h-[92dvh] w-[min(92vw,calc(92dvh*0.47))] max-w-[420px] items-center justify-center bg-white/90 text-sm text-[#331400] dark:bg-[#1D1D1D] dark:text-[#F5EEE4]">
-                Loading preview…
-              </div>
-            ) : (
-              <PhoneDisplay
-                className="h-[92dvh] w-[min(92vw,calc(92dvh*0.47))] max-w-[420px]"
-                buttonStyle={phonePreview.buttonStyle}
-                fontStyle={phonePreview.fontStyle}
-                selectedTheme={phonePreview.selectedTheme}
-                profile={phonePreview.profile}
-                links={phonePreview.links}
+          <PreviewDialog.Portal>
+            <PreviewDialog.Popup
+              finalFocus={previewButton}
+              className="abio-live-preview fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-white text-black outline-none dark:bg-black dark:text-white"
+            >
+              <MobilePreview
+                address={profileLink}
+                close={() => setIsPreviewOpen(false)}
               />
-            )}
-          </div>
-        </div>
+            </PreviewDialog.Popup>
+          </PreviewDialog.Portal>
+        </PreviewDialog.Root>
       )}
 
       <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
@@ -302,7 +315,7 @@ export function SharePanel({ username }: SharePanelProps) {
               onClick={handleDownloadQr}
               className="shadow-[4px_4px_0px_0px_#000000] w-full h-10 bg-[#FED45C] text-[#331400] hover:bg-[#FED45C]/90"
             >
-              Download 
+              Download
             </Button>
           </div>
         </DialogContent>
@@ -465,4 +478,125 @@ export function SharePanel({ username }: SharePanelProps) {
       </Dialog>
     </>
   );
+}
+
+function pulse() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    navigator.vibrate?.(8);
+  } catch {
+    /* Optional device feedback. */
+  }
+}
+
+function MobilePreview({
+  address,
+  close,
+}: {
+  address: string;
+  close: () => void;
+}) {
+  const phone = usePhoneDisplayProps();
+  const { profile, links } = phone;
+  const username = profile.username;
+  const wallpaper =
+    username === "ootn"
+      ? "/themes/ootn.jpeg"
+      : username === "dnabygaza"
+        ? "/themes/theme7.jpg"
+        : phone.selectedTheme;
+  useEffect(() => {
+    ensureGoogleFontsLoaded();
+  }, []);
+  async function share(url: string, title: string) {
+    try {
+      if (navigator.share) await navigator.share({ url, title });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied");
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        toast.error("Unable to share this link");
+    }
+  }
+  return (
+    <>
+      <style>{`
+      .abio-live-preview{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+      .abio-live-preview[data-starting-style],.abio-live-preview[data-ending-style]{transform:translateX(12%);opacity:0}
+      .abio-live-preview[data-ending-style]{transition-duration:.16s}
+      .abio-live-preview header button{transition:transform .14s;cursor:pointer}
+      .abio-live-preview header button:active{transform:scale(.95)}
+      .abio-live-preview .preview-profile{background:white;min-height:150px;padding-bottom:24px}
+      .abio-live-preview .preview-profile>button{height:auto;max-width:100%}
+      .abio-live-preview .preview-profile>.mb-2{margin-bottom:0}
+      .abio-live-preview .preview-links{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+      .abio-live-preview .preview-links a{min-height:32px}
+      .abio-live-preview .preview-canvas>div:first-child{min-height:260px}
+      .abio-live-preview .preview-canvas{overflow-y:auto;scrollbar-width:none}
+      @media(prefers-reduced-motion:reduce){.abio-live-preview,.abio-live-preview header button{transition:none}}
+    `}</style>
+      <header className="relative z-10 flex shrink-0 items-center gap-3 border-b border-current/15 px-3 py-2">
+        <button
+          type="button"
+          aria-label="Back to dashboard"
+          className="grid size-11 place-items-center bg-current/5"
+          onClick={() => {
+            pulse();
+            close();
+          }}
+        >
+          <ChevronLeft size={23} />
+        </button>
+        <PreviewDialog.Title className="mr-auto text-xl font-bold tracking-tight">
+          Preview
+        </PreviewDialog.Title>
+      </header>
+      <PreviewDialog.Description className="sr-only">
+        Preview your saved public profile.
+      </PreviewDialog.Description>
+      <PrivacyNotice />
+      <div
+        className="min-h-0 flex-1 bg-white"
+        onClickCapture={(event) => {
+          // Keep native link navigation while skipping PhoneDisplay's analytics handler.
+          if ((event.target as HTMLElement).closest("a"))
+            event.stopPropagation();
+        }}
+      >
+        {phone.isLoading ? (
+          <p role="status" className="p-8 text-center text-sm text-black">
+            Loading preview…
+          </p>
+        ) : (
+          <PhoneDisplay
+            fullBleed
+            className="preview-canvas h-full w-full shadow-[0_-4px_12px_rgba(0,0,0,0.12)]"
+            profileHeaderClassName="preview-profile"
+            contentClassName="preview-links"
+            profile={
+              username === "ootn"
+                ? { ...profile, displayName: "one of those nights" }
+                : profile
+            }
+            selectedTheme={wallpaper}
+            fontStyle={phone.fontStyle}
+            buttonStyle={phone.buttonStyle}
+            links={links}
+            onShareProfile={() => void share(address, profile.displayName)}
+            onShareLink={(link) => void share(link.url, link.title)}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+function PrivacyNotice() {
+  const user = useAuthUser();
+  return user?.profile?.isPublic === false ? (
+    <div role="status" className="border-b border-current/15 px-4 py-2 text-xs">
+      Private profile · Visitors cannot see this page yet.
+    </div>
+  ) : null;
 }

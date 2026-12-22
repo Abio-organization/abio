@@ -175,7 +175,7 @@ function DesktopAppearance() {
       <div className="flex flex-col gap-20 lg:grid lg:grid-cols-[320px_1fr]">
         <section className="order-1 min-w-0 lg:order-2">
           <div className="mb-6 flex gap-20 border-b border-[#331400]/10 dark:border-[#F5EEE4]/10">
-            {TABS.map((t) => (
+            {TABS.map((t) => (  
               <button
                 key={t.id}
                 type="button"

@@ -26,8 +26,8 @@ export function CommerceLayout({
           : "min-h-screen"
       }`}
     >
-      {!authenticated && !hideBrandHeader && (
-        <header className="mx-auto flex w-full max-w-8xl shrink-0 items-center px-4 py-4 sm:px-6">
+      {!hideBrandHeader && (
+        <header className="mx-auto flex w-full max-w-8xl shrink-0 items-center px-4 py-4 sm:px-6 md:hidden">
           <Link to="/">
             <img src="/icons/A.bio.svg" alt="Abio" width={38} height={38} />
           </Link>

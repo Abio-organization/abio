@@ -1,21 +1,98 @@
-import { toast } from "@/shared/lib/toast";
-import { useState } from "react";
-import { Check, Italic, Underline, Upload, UserRound } from "lucide-react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  Italic,
+  Pipette,
+  Underline,
+  Upload,
+  UserRound,
+  X,
+} from "lucide-react";
 import { getPlatformIcon } from "@/shared/components/PlatformIcon";
+import { toast } from "@/shared/lib/toast";
 import { ColorPicker } from "../components/ColorPicker";
 import { ThemeSelector } from "../components/ThemeSelector";
 import { FONT_OPTIONS, themePreviewStyle } from "../lib";
+import SharpEdgeIcon from "/icons/sharpedge.svg";
+import CurvedEdgeIcon from "/icons/curvededge.svg";
+import RoundEdgeIcon from "/icons/roundedge.svg";
+import ShadowNoneIcon from "/icons/tabler_shadowoff.svg";
+import ShadowIcon from "/icons/tabler_shadow.svg";
+import ShadowHardIcon from "/icons/tablerhard.svg";
 import type { WallpaperConfig } from "../types";
 import type { Editor } from "./useMobileDraft";
 
 import type { Tool } from "./useMobileDraft";
 type Props = { editor: Editor };
+const SUGGESTED_COLORS = [
+  "#8B5E2B",
+  "#77716B",
+  "#E0CB00",
+  "#C9783E",
+  "#C99A56",
+  "#A9A39B",
+  "#827A00",
+  "#7B4526",
+  "#FFFFFF",
+  "#000000",
+];
 const gradients = [
   ["#FFC68C", "#C7B0FE"],
   ["#B5F5F6", "#628BF7"],
   ["#D9FA96", "#39BFA9"],
   ["#FFB9C9", "#F15068"],
 ];
+type Hsv = [number, number, number];
+type PickerPosition = { left: number; top: number; width: number };
+
+function hexToHsv(hex: string): Hsv {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  let hue = 0;
+  if (delta) {
+    if (max === r) hue = ((g - b) / delta) % 6;
+    else if (max === g) hue = (b - r) / delta + 2;
+    else hue = (r - g) / delta + 4;
+  }
+  hue = (hue * 60 + 360) % 360;
+  return [hue, max ? delta / max : 0, max];
+}
+
+function hsvToHex([hue, saturation, brightness]: Hsv): string {
+  const h = ((hue % 360) + 360) % 360;
+  const chroma = brightness * saturation;
+  const x = chroma * (1 - Math.abs(((h / 60) % 2) - 1));
+  const offset = brightness - chroma;
+  const rgb =
+    h < 60
+      ? [chroma, x, 0]
+      : h < 120
+        ? [x, chroma, 0]
+        : h < 180
+          ? [0, chroma, x]
+          : h < 240
+            ? [0, x, chroma]
+            : h < 300
+              ? [x, 0, chroma]
+              : [chroma, 0, x];
+  return (
+    "#" +
+    rgb
+      .map((channel) =>
+        Math.round((channel + offset) * 255)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+      .toUpperCase()
+  );
+}
 function gradient(a: string, b: string): WallpaperConfig {
   return {
     type: "gradient",
@@ -59,38 +136,12 @@ function Color({
   onPick: (color: string) => void;
   onClear?: () => void;
 }) {
-  const [editing, setEditing] = useState<string | null>(null);
   const empty = !value || value === "transparent";
   return (
     <fieldset className="ab-swatches-field">
       <legend className="sr-only">{label}</legend>
       <div className="ab-swatch-title">
         <span>{label}</span>
-        <input
-          className="ab-hex"
-          aria-label={label + " hex"}
-          maxLength={7}
-          value={editing ?? (empty ? "None" : value.toUpperCase())}
-          autoComplete="off"
-          spellCheck={false}
-          onFocus={(e) => e.target.select()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          onBlur={() => {
-            if (editing !== null && !/^#?[0-9a-f]{6}$/i.test(editing))
-              toast.warning(
-                "Use six hex digits. The last valid color was kept.",
-              );
-            setEditing(null);
-          }}
-          onChange={(e) => {
-            const text = e.target.value;
-            setEditing(text);
-            if (/^#?[a-f0-9]{6}$/i.test(text))
-              onPick("#" + text.replace("#", ""));
-          }}
-        />
       </div>
       <ColorPicker
         value={empty ? null : value}
@@ -98,6 +149,285 @@ function Color({
         onChange={(c) => (c ? onPick(c) : onClear?.())}
       />
     </fieldset>
+  );
+}
+
+function ColorValue({
+  label,
+  value,
+  onPick,
+  onClear,
+}: {
+  label: string;
+  value: string;
+  onPick: (color: string) => void;
+  onClear?: () => void;
+}) {
+  const color = /^#[\da-f]{6}$/i.test(value) ? value : null;
+  const startingColor = color ?? "#FFFFFF";
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [hex, setHex] = useState(startingColor);
+  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(startingColor));
+  const [position, setPosition] = useState<PickerPosition>({
+    left: 12,
+    top: 12,
+    width: 320,
+  });
+  const supportsEyeDropper =
+    typeof window !== "undefined" && "EyeDropper" in window;
+
+  useEffect(() => {
+    const nextColor = color ?? "#FFFFFF";
+    setHex(nextColor);
+    setHsv(hexToHsv(nextColor));
+  }, [color]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
+  function closePicker() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  function updateColor(next: Hsv) {
+    setHsv(next);
+    const nextHex = hsvToHex(next);
+    setHex(nextHex);
+    onPick(nextHex);
+  }
+
+  function updatePlane(clientX: number, clientY: number, rect: DOMRect) {
+    const saturation = Math.min(
+      1,
+      Math.max(0, (clientX - rect.left) / rect.width),
+    );
+    const brightness =
+      1 - Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    updateColor([hsv[0], saturation, brightness]);
+  }
+
+  async function pickFromScreen() {
+    const EyeDropper = (
+      window as Window & {
+        EyeDropper?: new () => {
+          open: () => Promise<{ sRGBHex: string }>;
+        };
+      }
+    ).EyeDropper;
+    if (!EyeDropper) return;
+    try {
+      const result = await new EyeDropper().open();
+      updateColor(hexToHsv(result.sRGBHex));
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        toast.error("Could not sample a color");
+    }
+  }
+
+  function openPicker(button: HTMLButtonElement) {
+    const rect = button.getBoundingClientRect();
+    const width = Math.min(360, window.innerWidth - 24);
+    const height = Math.min(450, window.innerHeight - 24);
+    const left = Math.max(
+      12,
+      Math.min(
+        rect.left + (rect.width - width) / 2,
+        window.innerWidth - width - 12,
+      ),
+    );
+    const below = rect.bottom + 8;
+    const top =
+      below + height <= window.innerHeight - 12
+        ? below
+        : Math.max(12, rect.top - height - 8);
+    setPosition({ left, top, width });
+    setOpen(true);
+  }
+
+  return (
+    <>
+      <div className="ab-color-setting">
+        <span className="ab-color-setting-label">{label}</span>
+        <div className="ab-color-setting-control">
+          <button
+            ref={trigger}
+            type="button"
+            className="ab-color-value"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-label={`Choose ${label} color`}
+            onClick={(event) => openPicker(event.currentTarget)}
+          >
+            <span
+              className="ab-color-chip"
+              style={{ backgroundColor: color ?? "transparent" }}
+            />
+            <span className="ab-color-value-text">
+              {color?.toUpperCase() ?? "None"}
+            </span>
+          </button>
+          {onClear && color && (
+            <button
+              type="button"
+              className="ab-color-clear"
+              aria-label={`Clear ${label}`}
+              onClick={onClear}
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+      {open &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              className="ab-color-picker-backdrop"
+              tabIndex={-1}
+              aria-label="Close color picker"
+              onClick={closePicker}
+            />
+            <section
+              className="ab-color-picker-popover"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${label} color picker`}
+              style={{
+                left: position.left,
+                top: position.top,
+                width: position.width,
+              }}
+            >
+              <div
+                className="ab-color-plane"
+                role="slider"
+                aria-label="Saturation and brightness"
+                aria-valuetext={hex}
+                aria-valuenow={Math.round(hsv[1] * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                tabIndex={0}
+                style={{ backgroundColor: `hsl(${hsv[0]} 100% 50%)` }}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  updatePlane(
+                    event.clientX,
+                    event.clientY,
+                    event.currentTarget.getBoundingClientRect(),
+                  );
+                }}
+                onPointerMove={(event) => {
+                  if (event.buttons !== 1) return;
+                  updatePlane(
+                    event.clientX,
+                    event.clientY,
+                    event.currentTarget.getBoundingClientRect(),
+                  );
+                }}
+                onKeyDown={(event) => {
+                  const step = event.shiftKey ? 0.1 : 0.02;
+                  if (event.key === "ArrowLeft")
+                    updateColor([hsv[0], Math.max(0, hsv[1] - step), hsv[2]]);
+                  else if (event.key === "ArrowRight")
+                    updateColor([hsv[0], Math.min(1, hsv[1] + step), hsv[2]]);
+                  else if (event.key === "ArrowUp")
+                    updateColor([hsv[0], hsv[1], Math.min(1, hsv[2] + step)]);
+                  else if (event.key === "ArrowDown")
+                    updateColor([hsv[0], hsv[1], Math.max(0, hsv[2] - step)]);
+                  else return;
+                  event.preventDefault();
+                }}
+              >
+                <span className="ab-color-plane-white" />
+                <span className="ab-color-plane-black" />
+                <span
+                  className="ab-color-plane-cursor"
+                  style={{
+                    left: `${hsv[1] * 100}%`,
+                    top: `${(1 - hsv[2]) * 100}%`,
+                  }}
+                />
+              </div>
+              <input
+                className="ab-color-hue"
+                type="range"
+                min={0}
+                max={359}
+                value={hsv[0]}
+                aria-label="Hue"
+                onChange={(event) =>
+                  updateColor([Number(event.target.value), hsv[1], hsv[2]])
+                }
+              />
+              <div className="ab-color-picker-fields">
+                <input
+                  type="text"
+                  aria-label={`${label} hex value`}
+                  value={hex}
+                  maxLength={7}
+                  spellCheck={false}
+                  onChange={(event) => {
+                    const next = event.target.value.toUpperCase();
+                    setHex(next);
+                    if (/^#?[\da-f]{6}$/i.test(next)) {
+                      const normalized = next.startsWith("#")
+                        ? next
+                        : `#${next}`;
+                      updateColor(hexToHsv(normalized));
+                      setHex(normalized);
+                    }
+                  }}
+                  onBlur={() => setHex(hsvToHex(hsv))}
+                />
+                <button
+                  type="button"
+                  aria-label="Pick color from screen"
+                  title={
+                    supportsEyeDropper
+                      ? "Pick color from screen"
+                      : "Screen color picker unavailable"
+                  }
+                  disabled={!supportsEyeDropper}
+                  onClick={() => void pickFromScreen()}
+                >
+                  <Pipette size={21} />
+                </button>
+              </div>
+              <div className="ab-color-suggestions">
+                <h3>Suggested</h3>
+                <div>
+                  {SUGGESTED_COLORS.map((suggested) => (
+                    <button
+                      key={suggested}
+                      type="button"
+                      aria-label={`Use ${suggested}`}
+                      title={suggested}
+                      style={{ backgroundColor: suggested }}
+                      className={
+                        suggested === "#FFFFFF" ? "is-light" : undefined
+                      }
+                      onClick={() => updateColor(hexToHsv(suggested))}
+                    />
+                  ))}
+                </div>
+              </div>
+            </section>
+          </>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -218,31 +548,52 @@ function Header({ editor }: Props) {
 
 function Buttons({ editor }: Props) {
   const { corner } = editor.draft;
+  const shapes = [
+    { type: "sharp", icon: SharpEdgeIcon },
+    { type: "curved", icon: CurvedEdgeIcon },
+    { type: "round", icon: RoundEdgeIcon },
+  ] as const;
+  const shadows = [
+    { type: "none", icon: ShadowNoneIcon },
+    { type: "soft", icon: ShadowIcon },
+    { type: "hard", icon: ShadowHardIcon },
+  ] as const;
   return (
     <>
       <h3>Shape</h3>
-      <div className="ab-cards">
-        {(["sharp", "curved", "round"] as const).map((type) => (
+      <div className="ab-cards ab-option-icons">
+        {shapes.map(({ type, icon }) => (
           <button
             key={type}
             aria-pressed={corner.type === type}
             onClick={() => editor.edit({ corner: { ...corner, type } })}
           >
-            <i
-              style={{
-                borderRadius: type === "round" ? 99 : type === "curved" ? 8 : 0,
-              }}
+            <img
+              src={icon}
+              alt=""
+              className="h-4 w-4 object-contain brightness-0 dark:invert"
             />
             {type}
           </button>
         ))}
       </div>
       <h3>Shadow</h3>
-      <Choices
-        items={["none", "soft", "hard"] as const}
-        value={corner.shadow ?? "none"}
-        onPick={(shadow) => editor.edit({ corner: { ...corner, shadow } })}
-      />
+      <div className="ab-cards ab-option-icons">
+        {shadows.map(({ type, icon }) => (
+          <button
+            key={type}
+            aria-pressed={(corner.shadow ?? "none") === type}
+            onClick={() => editor.edit({ corner: { ...corner, shadow: type } })}
+          >
+            <img
+              src={icon}
+              alt=""
+              className="h-4 w-4 object-contain brightness-0 dark:invert"
+            />
+            {type}
+          </button>
+        ))}
+      </div>
       <label className="ab-range">
         Opacity <span>{Math.round((corner.opacity ?? 1) * 100)}%</span>
         <input
@@ -416,24 +767,57 @@ function Wallpaper({ editor }: Props) {
     </>
   );
 }
-function Colors({ editor, open }: Props & { open: (tool: Tool) => void }) {
-  const { font, wallpaper } = editor.draft;
+function Colors({ editor }: Props) {
+  const { font, corner, wallpaper } = editor.draft;
+  const backgroundColor = Array.isArray(wallpaper.backgroundColor)
+    ? wallpaper.backgroundColor[0]?.color ?? "#FFFFFF"
+    : wallpaper.backgroundColor ?? "#FFFFFF";
   return (
-    <>
-      <Color
+    <div className="ab-color-settings">
+      <ColorValue
+        label="Background"
+        value={backgroundColor}
+        onPick={(color) =>
+          editor.edit(
+            { wallpaper: { type: "fill", backgroundColor: color } },
+            "background",
+          )
+        }
+      />
+      <ColorValue
+        label="Buttons"
+        value={corner.fillColor ?? "#331400"}
+        onPick={(fillColor) =>
+          editor.edit(
+            {
+              corner: {
+                ...corner,
+                fillColor,
+                ...(corner.opacity === 0 ? { opacity: 1 } : {}),
+              },
+            },
+            "fill",
+          )
+        }
+      />
+      <ColorValue
         label="Text color"
         value={font.fillColor ?? "#FFFFFF"}
         onPick={(fillColor) =>
           editor.edit({ font: { ...font, fillColor } }, "text")
         }
       />
-      <ButtonColors editor={editor} />
-      <button className="ab-row" onClick={() => open("Wallpaper")}>
-        <span>Wallpaper</span>
-        <i className="ab-color" style={themePreviewStyle(wallpaper)} />
-        {wallpaper.type === "fill" ? "Solid" : wallpaper.type} ›
-      </button>
-    </>
+      <ColorValue
+        label="Border"
+        value={corner.strokeColor ?? ""}
+        onClear={() =>
+          editor.edit({ corner: { ...corner, strokeColor: null } }, "border")
+        }
+        onPick={(strokeColor) =>
+          editor.edit({ corner: { ...corner, strokeColor } }, "border")
+        }
+      />
+    </div>
   );
 }
 function Themes({ editor }: Props) {

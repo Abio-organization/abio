@@ -120,7 +120,7 @@ function Workspace({ initial, onDirty }: Props & { initial: Draft }) {
   } | null>(null);
   const [available, setAvailable] = useState(() => window.innerHeight);
   const half = Math.round(available * (available < 650 ? 0.5 : 0.47));
-  const full = Math.round(available * 0.79);
+  const full = Math.max(0, available - 68);
   const destination = tool ? (expanded ? full : half) : 0;
   const [snap, setSnap] = useState(0);
   useLayoutEffect(() => {
@@ -297,7 +297,6 @@ function Workspace({ initial, onDirty }: Props & { initial: Draft }) {
       />
       <motion.div className="ab-dock" style={{ height }}>
         <nav
-          inert={!!tool}
           className="ab-toolbar"
           aria-label="Appearance tools"
         >
