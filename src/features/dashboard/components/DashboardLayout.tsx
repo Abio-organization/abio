@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpRight,
@@ -225,7 +225,56 @@ function AccountMenu({
   );
 }
 
+// Safari can pan the visual viewport to an input without resizing 100dvh.
+// Follow the keyboard, but leave pinch zoom and native scrolling alone.
+function useDashboardViewport() {
+  const shell = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = shell.current;
+    const viewport = window.visualViewport;
+    if (!element || !viewport) return;
+
+    const sync = () => {
+      if (viewport.scale !== 1) return;
+      const inset = window.innerHeight - viewport.height;
+      if (inset > 1) {
+        element.style.setProperty("--ab-height", viewport.height + "px");
+        element.style.setProperty("--ab-top", viewport.offsetTop + "px");
+        element.style.setProperty("--ab-bottom", Math.max(0, inset - viewport.offsetTop) + "px");
+      } else {
+        element.style.removeProperty("--ab-height");
+        element.style.removeProperty("--ab-top");
+        element.style.removeProperty("--ab-bottom");
+      }
+    };
+    const resize = () => {
+      sync();
+      // The scroll pane can change when the keyboard takes up most of the screen.
+      const field = document.activeElement;
+      if (
+        viewport.scale === 1 &&
+        window.matchMedia("(max-width: 63.999rem)").matches &&
+        field instanceof HTMLElement &&
+        field.matches(".ab-profile-content :is(input,textarea)")
+      ) {
+        field.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+    sync();
+    window.addEventListener("resize", resize);
+    viewport.addEventListener("resize", resize);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      window.removeEventListener("resize", resize);
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, []);
+  return shell;
+}
+
 export function DashboardLayout({ children }: { children?: ReactNode }) {
+  const shell = useDashboardViewport();
   const navigate = useNavigate();
   const logoutMutation = useLogout();
   const user = useAuthUser();
@@ -241,7 +290,7 @@ export function DashboardLayout({ children }: { children?: ReactNode }) {
   };
 
   return (
-    <div className="flex h-dvh min-h-0 overflow-hidden bg-[#FFFFFF] dark:bg-[#1C1611]">
+    <div ref={shell} className="ab-dashboard flex h-dvh min-h-0 overflow-hidden bg-[#FFFFFF] dark:bg-[#1C1611]">
       {/* Desktop sidebar */}
       <aside className="hidden h-full w-30 shrink-0 flex-col items-center border-r border-[#331400]/10 bg-white py-6 md:flex dark:border-[#F5EEE4]/10 dark:bg-[#20160f]">
         <Link to="/" className="mb-15 flex items-center justify-center">
@@ -278,7 +327,7 @@ export function DashboardLayout({ children }: { children?: ReactNode }) {
 
       {/* Dashboard content */}
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 pb-[calc(104px+env(safe-area-inset-bottom))] md:p-8 md:pb-8">
+        <main className="ab-dashboard-main min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 md:p-8">
           {children ?? <Outlet />}
         </main>
       </div>
@@ -468,12 +517,49 @@ function SearchContents({ close }: { close: () => void }) {
 }
 
 const navStyles = `
+/* This stylesheet unmounts with DashboardLayout. The router's min-h-screen
+   wrapper must not keep the document as tall as Safari's expanded viewport. */
+@media (max-width:63.999rem) {
+  html:has(.ab-dashboard), body:has(.ab-dashboard),
+  #root:has(.ab-dashboard), #root > :has(> .ab-dashboard) {
+    height:100%; min-height:0; overflow:hidden; overscroll-behavior-y:none;
+  }
+  .ab-dashboard {
+    position:fixed; inset-inline:0; top:var(--ab-top,0px);
+    height:100%; height:var(--ab-height,100dvh);
+    overflow:clip; overscroll-behavior-y:none;
+  }
+  .ab-dashboard-main:has(> .ab-profile) { overflow:clip; }
+}
+@media (min-width:48rem) and (max-width:63.999rem) {
+  .ab-dashboard { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
+}
+@media (min-width:48rem) and (max-width:63.999rem) and (max-height:38rem) {
+  .ab-dashboard > aside { padding-block:8px; }
+  .ab-dashboard > aside > a { margin-bottom:12px; }
+  .ab-dashboard > aside > nav {
+    gap:4px; overflow-y:auto; overscroll-behavior-y:contain;
+  }
+}
+@media (max-width:47.999rem) {
+  .ab-dashboard {
+    --nav-height:68px;
+    --search-rise:6px;
+  }
+  .ab-dashboard-main {
+    padding: max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right))
+      calc(104px + env(safe-area-inset-bottom,0px)) max(1rem,env(safe-area-inset-left));
+  }
+  .ab-dashboard-main:has(> .ab-profile) {
+    padding-bottom:calc(var(--nav-height) + var(--search-rise) + 12px + env(safe-area-inset-bottom,0px));
+  }
+}
 .ab-nav {
   --nav-paper:#fff; --nav-ink:#100f0e; --nav-muted:#666563;
   --nav-line:rgba(0,0,0,.13); --nav-active:#f4f4f3;
-  position:fixed; bottom:0; inset-inline:0; z-index:30;
+  position:fixed; bottom:var(--ab-bottom,0px); inset-inline:0; z-index:30;
   padding:0 max(3px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(3px,env(safe-area-inset-left));
-  grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:68px;
+  grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:var(--nav-height);
   isolation:isolate; color:var(--nav-muted);
 }
 @media(max-width:47.999rem){.ab-nav{display:grid}}
@@ -504,7 +590,7 @@ const navStyles = `
 .ab-tab.active .ab-tab-art{opacity:1;transform:translateY(-1px)}
 .ab-tab:active .ab-tab-art{transform:scale(.9)}
 .ab-nav-disc{
-  position:absolute;top:-6px;display:grid;place-items:center;
+  position:absolute;top:calc(-1 * var(--search-rise));display:grid;place-items:center;
   width:50px;height:50px;border-radius:50%;background:#101010;color:#fed45c;
   box-shadow:0 4px 9px #0002,0 1px 3px #0002,inset 0 0 0 1px #ffffff17;
   transition:transform .32s cubic-bezier(.2,1.75,.4,1);
