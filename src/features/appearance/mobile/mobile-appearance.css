@@ -325,11 +325,17 @@ div:has(> div > main > .ab-editor) > aside {
   font-size: 15px;
 }
 .ab-body {
-  padding: 3px 17px calc(18px + env(safe-area-inset-bottom));
+  padding: 3px 17px
+    calc(18px + env(safe-area-inset-bottom) + var(--ab-toolbar-height) + 32px);
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.ab-body::-webkit-scrollbar {
+  display: none;
 }
 .ab-body h3,
 .ab-range {

@@ -1,9 +1,7 @@
 import { QRCodeCanvas } from "qrcode.react";
 import { useBlocker, useNavigate, Link } from "@tanstack/react-router";
 import {
-  Bell,
   Copy,
-  CreditCard,
   Eye,
   LogOut,
   MoreHorizontal,
@@ -12,7 +10,6 @@ import {
   Settings as SettingsIcon,
   Share2,
   Sun,
-  UserRound,
   ChevronLeft,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -47,14 +44,12 @@ interface SharePanelProps {
 
 export function SharePanel({ username }: SharePanelProps) {
   const navigate = useNavigate();
-  const user = useAuthUser();
   const logoutMutation = useLogout();
   const { theme, toggleTheme } = useTheme();
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const accountMenuRef = useRef<HTMLDetailsElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   useBlocker({
     disabled: !isPreviewOpen,
@@ -75,23 +70,7 @@ export function SharePanel({ username }: SharePanelProps) {
     return () => desktop.removeEventListener("change", close);
   }, [isPreviewOpen]);
 
-  useEffect(() => {
-    const handleDocumentClick = (event: MouseEvent) => {
-      const menu = accountMenuRef.current;
-      if (menu?.open && !menu.contains(event.target as Node)) {
-        menu.open = false;
-      }
-    };
-
-    document.addEventListener("click", handleDocumentClick, true);
-    return () => {
-      document.removeEventListener("click", handleDocumentClick, true);
-    };
-  }, []);
-
   const profileLink = username ? `${window.location.origin}/${username}` : null;
-  const displayName =
-    user?.name?.trim() || user?.email?.split("@")[0] || "Your account";
 
   const handleLogout = () => {
     logoutMutation.mutate(undefined, {
@@ -170,92 +149,54 @@ export function SharePanel({ username }: SharePanelProps) {
         >
           <Share2 className="h-5 w-5" />
         </button>
-        <details ref={accountMenuRef} className="group relative md:hidden">
+        <details className="group relative md:hidden">
           <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center border border-[#331400]/15 text-[#331400] shadow-lg marker:hidden hover:bg-[#331400]/5 dark:border-[#F5EEE4]/15 dark:text-[#F5EEE4] dark:hover:bg-white/5 [&::-webkit-details-marker]:hidden">
             <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Open account menu</span>
           </summary>
-          <div className="absolute right-0 top-full z-50 mt-2 max-h-[80vh] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto border border-[#331400]/15 bg-white text-left text-[#331400] shadow-xl dark:border-[#F5EEE4]/15 dark:bg-[#20160f] dark:text-[#F5EEE4]">
-            <div className="border-b border-[#331400]/10 px-4 py-3 dark:border-[#F5EEE4]/10">
-              <p className="truncate text-sm font-semibold">{displayName}</p>
-              <p className="truncate text-xs text-[#331400]/55 dark:text-[#F5EEE4]/55">
-                {user?.email}
-              </p>
-            </div>
-            <nav aria-label="Account menu" className="py-1">
-              <Link
-                to="/dashboard"
-                onClick={(event) =>
-                  event.currentTarget
-                    .closest("details")
-                    ?.removeAttribute("open")
-                }
-                className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-[#331400]/5 dark:hover:bg-white/5"
-              >
-                <UserRound className="h-4 w-4" /> Profile
-              </Link>
-              <Link
-                to="/dashboard/settings"
-                search={{ section: "notifications" }}
-                onClick={(event) =>
-                  event.currentTarget
-                    .closest("details")
-                    ?.removeAttribute("open")
-                }
-                className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-[#331400]/5 dark:hover:bg-white/5"
-              >
-                <Bell className="h-4 w-4" /> Notifications
-              </Link>
-              <Link
-                to="/orders"
-                onClick={(event) =>
-                  event.currentTarget
-                    .closest("details")
-                    ?.removeAttribute("open")
-                }
-                className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-[#331400]/5 dark:hover:bg-white/5"
-              >
-                <CreditCard className="h-4 w-4" /> Purchase
-              </Link>
+          <div className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-1rem)] overflow-hidden border border-[#331400]/15 bg-white text-left text-[#331400] shadow-xl dark:border-[#3A2C20] dark:bg-[#1C1611] dark:text-[#F5EEE4]">
+            <nav aria-label="Account menu">
               <Link
                 to="/dashboard/settings"
                 search={{ section: "account" }}
                 onClick={(event) =>
-                  event.currentTarget
-                    .closest("details")
-                    ?.removeAttribute("open")
+                  event.currentTarget.closest("details")?.removeAttribute("open")
                 }
-                className="flex items-center gap-3 border-t border-[#331400]/10 px-4 py-3 text-sm hover:bg-[#331400]/5 dark:border-[#F5EEE4]/10 dark:hover:bg-white/5"
+                className="flex items-center gap-3 px-4 py-4 text-sm hover:bg-[#331400]/5 dark:hover:bg-white/5"
               >
-                <SettingsIcon className="h-4 w-4" /> Account Settings
+                <SettingsIcon className="h-5 w-5" />
+                Settings
               </Link>
               <button
                 type="button"
+                role="switch"
+                aria-checked={theme === "dark"}
                 onClick={toggleTheme}
-                className="flex w-full items-center gap-3 border-t border-[#331400]/10 px-4 py-3 text-left text-sm hover:bg-[#331400]/5 dark:border-[#F5EEE4]/10 dark:hover:bg-white/5"
+                className="flex w-full items-center gap-3 border-t border-[#331400]/10 px-4 py-4 text-left text-sm hover:bg-[#331400]/5 dark:border-[#F5EEE4]/10 dark:hover:bg-white/5"
               >
                 {theme === "dark" ? (
-                  <Sun className="h-4 w-4" />
+                  <Sun className="h-5 w-5" />
                 ) : (
-                  <Moon className="h-4 w-4" />
+                  <Moon className="h-5 w-5" />
                 )}
-                {theme === "dark"
-                  ? "Switch to light mode"
-                  : "Switch to dark mode"}
+                <span className="flex-1">Dark mode</span>
+                <span
+                  aria-hidden="true"
+                  className={`relative h-7 w-12 rounded-full transition-colors ${theme === "dark" ? "bg-[#FED45C]" : "bg-[#331400]/20 dark:bg-[#3A2C20]"}`}
+                >
+                  <span
+                    className={`absolute top-1 size-5 rounded-full transition-transform ${theme === "dark" ? "translate-x-6 bg-[#331400]" : "translate-x-1 bg-white"}`}
+                  />
+                </span>
               </button>
               <button
                 type="button"
-                onClick={(event) => {
-                  event.currentTarget
-                    .closest("details")
-                    ?.removeAttribute("open");
-                  handleLogout();
-                }}
+                onClick={handleLogout}
                 disabled={logoutMutation.isPending}
-                className="flex w-full items-center gap-3 border-t border-[#331400]/10 px-4 py-3 text-left text-sm text-red-600 hover:bg-red-500/5 disabled:opacity-50 dark:border-[#F5EEE4]/10 dark:text-red-400"
+                className="flex w-full items-center gap-3 border-t border-[#331400]/10 px-4 py-4 text-left text-sm text-red-600 hover:bg-red-500/5 disabled:opacity-50 dark:border-[#F5EEE4]/10 dark:text-red-400"
               >
-                <LogOut className="h-4 w-4" />
-                {logoutMutation.isPending ? "Signing out…" : "Sign Out"}
+                <LogOut className="h-5 w-5" />
+                {logoutMutation.isPending ? "Logging out…" : "Log out"}
               </button>
             </nav>
           </div>
