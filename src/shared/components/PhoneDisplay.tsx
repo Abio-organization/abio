@@ -97,7 +97,9 @@ export function PhoneDisplay({
     >
       <div className="flex h-full flex-col">
         <div
-          className={`relative flex shrink-0 flex-col items-start gap-2 bg-white/90 p-4 backdrop-blur-xl ${profileHeaderClassName ?? ""}`}
+          className={`relative flex shrink-0 flex-col items-start gap-2 bg-white px-4 pt-4 ${profileHeaderClassName ?? ""}`}
+          // Public and editor layouts previously reserved a fixed height and space for an absolute tab.
+          style={{ height: "auto", minHeight: 0, paddingBottom: 0 }}
         >
           {onEdit && (
             <button
@@ -107,7 +109,7 @@ export function PhoneDisplay({
               onClick={() => onEdit("Header")}
             />
           )}
-          <div className="relative flex w-full items-center gap-3 pr-9">
+          <div className={`relative flex w-full items-center gap-3 ${onShareProfile ? "pr-9" : ""}`}>
             <button
               type="button"
               onClick={onAvatarClick}
@@ -168,7 +170,7 @@ export function PhoneDisplay({
               }}
               aria-label="Read full bio"
               disabled={!!onEdit}
-              className="h-full w-50 cursor-pointer border-0 bg-transparent p-0 text-left text-[12px] leading-4 font-medium text-neutral-800 [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED45C]"
+              className="w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[12px] leading-4 font-medium text-neutral-800 [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED45C]"
             >
               {profile.bio.length > 30
                 ? `${profile.bio.slice(0, 30).trimEnd()}…`
@@ -177,25 +179,23 @@ export function PhoneDisplay({
           ) : null}
 
           {profile.location ? (
-            <div className="flex mb-2 items-center gap-1 border border-neutral-300 bg-white/70 px-1.5 py-0.5">
+            <div className="flex max-w-full items-center gap-1 border border-neutral-300 bg-white/70 px-1.5 py-0.5">
               <MapPin className="h-2.5 w-2.5 shrink-0 text-neutral-500" />
-              <span className="max-w-45 truncate text-[9px] font-medium text-neutral-500">
+              <span className="min-w-0 truncate text-[10px] font-medium text-neutral-500">
                 {profile.location}
               </span>
             </div>
           ) : null}
-          <div className="absolute bottom-0 left-4 right-4 mt-4 flex items-center">
-            <div className="flex flex-col">
-              <span className="flex items-center gap-1 text-[9px] font-medium text-black">
-                Links
-              </span>
-              <div className="h-[3px] w-6 bg-red-500" />
-            </div>
+          <div className="flex flex-col gap-1 pt-1">
+            <span className="text-[11px] leading-4 font-medium text-black">
+              Links
+            </span>
+            <div aria-hidden="true" className="h-[3px] w-6 bg-red-500" />
           </div>
         </div>
 
         <div
-          className={`flex-1 overflow-y-auto px-4 py-3 [&::-webkit-scrollbar]:hidden ${contentClassName ?? ""}`}
+          className={`min-h-0 flex-1 overflow-y-auto px-4 py-3 [&::-webkit-scrollbar]:hidden ${contentClassName ?? ""}`}
           style={{ ...backgroundStyle(selectedTheme), scrollbarWidth: "none" }}
           onClick={
             onEdit

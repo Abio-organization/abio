@@ -1,127 +1,151 @@
-import { Loader2 } from "lucide-react";
-import { Loader } from '@/shared/components/loader';
-import { PhoneDisplay } from "@/shared/components/PhoneDisplay";
-import { usePhoneDisplayProps } from "@/shared/hooks/usePhoneDisplayProps";
+import { Dialog } from '@base-ui/react/dialog'
+import { Loader2, Maximize2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
-import { useCurrentUser } from "@/features/auth/hooks/use-auth";
-import { useGetAllLinks } from "@/features/links";
+import { ensureGoogleFontsLoaded } from '@/features/appearance/lib'
+import { useCurrentUser } from '@/features/auth/hooks/use-auth'
+import { useGetAllLinks } from '@/features/links'
+import { Loader } from '@/shared/components/loader'
+import { PhoneDisplay } from '@/shared/components/PhoneDisplay'
+import { usePhoneDisplayProps } from '@/shared/hooks/usePhoneDisplayProps'
+import { AddLinkDialog } from './AddLinkDialog'
+import { LinkList } from './LinkList'
+import { ProfileHeader } from './ProfileHeader'
+import { SharePanel } from './SharePanel'
+import './profile-page.css'
 
-import { AddLinkDialog } from "@/features/profile/components/AddLinkDialog";
-import { LinkList } from "@/features/profile/components/LinkList";
-import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
-import { SharePanel } from "@/features/profile/components/SharePanel";
+function LivePreview({ highlightedId }: { highlightedId: string | null }) {
+  const { buttonStyle, fontStyle, selectedTheme, profile, links, isLoading } = usePhoneDisplayProps()
+  useEffect(() => {
+    ensureGoogleFontsLoaded()
+  }, [])
+
+  const ordered = [...links].sort((a, b) => a.displayOrder - b.displayOrder)
+  // PhoneDisplay omits hidden links. Only the visible position is used for the desktop hover effect.
+  const position = highlightedId
+    ? ordered.filter((link) => link.isVisible).findIndex((link) => link.id === highlightedId) + 1
+    : 0
+  const phone = isLoading ? (
+    <Loader2 role="status" aria-label="Loading preview" className="animate-spin" />
+  ) : (
+    <div className="view-window">
+      <PhoneDisplay
+        buttonStyle={buttonStyle}
+        fontStyle={fontStyle}
+        selectedTheme={selectedTheme}
+        profile={profile}
+        links={ordered}
+        className="real-page"
+        contentClassName="preview-body"
+      />
+    </div>
+  )
+
+  return (
+    <aside className="preview-panel" aria-label="Live preview">
+      <div className="preview-header">
+        <h2>
+          <i aria-hidden="true" />
+          Live preview
+        </h2>
+        <Dialog.Root>
+          <Dialog.Trigger aria-label="Expand preview" title="Expand preview">
+            <Maximize2 size={18} />
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="ab-profile-shade" />
+            <Dialog.Popup className="ab-profile-popup expanded">
+              <div className="pophead">
+                <Dialog.Title>Preview</Dialog.Title>
+                <Dialog.Close aria-label="Close">
+                  <X />
+                </Dialog.Close>
+              </div>
+              {phone}
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </div>
+      <div className="previewStage">
+        {position > 0 && (
+          <style>{`.ab-profile .previewStage .preview-body > div > div:nth-child(${position}) {
+            transform:translate(-2px,-2px);outline:2px solid #161514;outline-offset:1px;
+          }`}</style>
+        )}
+        {phone}
+      </div>
+    </aside>
+  )
+}
 
 export function ProfilePage() {
-  const { data: user, isLoading: userLoading } = useCurrentUser();
-  const { data: links, isLoading: linksLoading } = useGetAllLinks();
-  const phone = usePhoneDisplayProps();
+  const { data: user, isLoading: userLoading } = useCurrentUser()
+  const { data: linkData, isLoading: linksLoading } = useGetAllLinks()
+  const [shareOpen, setShareOpen] = useState(false)
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
 
   if (userLoading || !user) {
     return (
-      <div className="ab-profile flex h-full items-center justify-center lg:h-auto lg:min-h-[60vh]">
+      <div className="ab-profile flex h-full items-center justify-center">
         <Loader />
       </div>
-    );
+    )
   }
-
+  const username = user.profile?.username
+  const greeting = username || user.name
+  const links = linkData ?? []
+  const hasStats = linkData?.every((link) => Number.isFinite(link.clickCount) && typeof link.isVisible === 'boolean')
+  const visible = links.filter((link) => link.isVisible).length
+  const total = links.reduce((sum, link) => sum + (link.clickCount ?? 0), 0)
   return (
-    <div className="ab-profile h-full min-h-0 lg:grid lg:h-auto lg:gap-8 lg:grid-cols-[1fr_380px]">
-      <style>{profileLayout}</style>
-      <section className="min-w-0 max-lg:flex max-lg:h-full max-lg:min-h-0 max-lg:flex-col">
-        <div className="ab-greeting mb-4 flex shrink-0 items-center justify-between gap-2 lg:mb-0">
-          <h1 className="my-4 max-lg:min-w-0 max-lg:truncate lg:mb-10 lg:mt-0 text-2xl lg:text-3xl font-semibold text-[#331400] dark:text-[#F5EEE4]">
-            Hi, {user.profile?.username ?? user.name}
-          </h1>
-          <div className="shrink-0 lg:hidden">
-            <SharePanel username={user.profile?.username ?? null} />
-          </div>
-        </div>
-
-        <div className="ab-profile-content min-h-0 max-lg:flex max-lg:flex-1 max-lg:flex-col">
-          <ProfileHeader user={user} />
-          <div className="ab-links-heading relative mt-8 shrink-0">
-            <div className="flex -translate-y-1/2 flex-col gap-1 bg-[#FFFFFF] pr-3 dark:bg-[#1C1611]">
-              <span id="profile-links-title" className="text-sm font-medium text-[#331400] dark:text-[#F5EEE4]">
-                Links
-              </span>
-              <div className="h-[3px] w-6 bg-red-500" />
+    <div className="ab-profile ab-my-page">
+      <header className="workspaceHead">
+        <h1 title={greeting}>
+          <span>Hi, {greeting}</span>
+          
+        </h1>
+        <SharePanel username={username ?? null} />
+      </header>
+      <div className="workgrid">
+        <section className="editorSide ab-profile-content">
+          <ProfileHeader
+            user={user}
+            stats={hasStats ? { clicks: total, live: visible } : undefined}
+            onShare={() => setShareOpen(true)}
+          />
+          <div className="library-head">
+            <div>
+              <h2 id="profile-links-title">My links</h2>
+              <p aria-live="polite">
+                {linksLoading ? (
+                  'Loading links…'
+                ) : (
+                  <>
+                    <span>{visible.toLocaleString()} visible</span>
+                    <b aria-hidden="true">·</b>
+                    <span>
+                      {total.toLocaleString()} total {total === 1 ? 'click' : 'clicks'}
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
+            <div className="add ab-profile-add">
+              <AddLinkDialog />
             </div>
           </div>
-
-          <div
-            role="region"
-            aria-labelledby="profile-links-title"
-            className="ab-profile-links no-scrollbar min-h-0 overflow-x-hidden overflow-y-auto pb-5 pr-1 max-lg:flex-1 max-lg:overscroll-y-contain lg:max-h-[calc(100vh-26rem)]"
-          >
+          <div className="library ab-profile-links" role="region" aria-labelledby="profile-links-title">
             {linksLoading ? (
               <div className="flex justify-center py-8">
-                <Loader2 className="h-5 w-5 animate-spin text-[#331400]/50 dark:text-[#F5EEE4]/50" />
+                <Loader2 className="size-5 animate-spin" aria-hidden="true" />
               </div>
             ) : (
-              <LinkList links={links ?? []} />
+              <LinkList links={links} />
             )}
           </div>
-        </div>
-
-        <div className="ab-profile-add pointer-events-none z-20 mt-4 flex shrink-0 justify-center pb-2 lg:sticky lg:bottom-0">
-          <div className="pointer-events-auto w-auto md:w-full">
-            <AddLinkDialog />
-          </div>
-        </div>
-      </section>
-
-      <aside className="hidden min-w-0 flex-col gap-6 lg:flex">
-        <SharePanel username={user.profile?.username ?? null} />
-
-        <div className="flex justify-center">
-          {phone.isLoading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-[#331400]/50 dark:text-[#F5EEE4]/50" />
-          ) : (
-            <PhoneDisplay
-              buttonStyle={phone.buttonStyle}
-              fontStyle={phone.fontStyle}
-              selectedTheme={phone.selectedTheme}
-              profile={phone.profile}
-              links={phone.links}
-            />
-          )}
-        </div>
-      </aside>
+        </section>
+        <LivePreview highlightedId={highlightedId} />
+      </div>
     </div>
-  );
+  )
 }
-
-// Use the actual space left after the dashboard's padding and safe areas.
-// On short screens the profile and links share one scroll pane, never two.
-const profileLayout = `
-  @media (max-width:63.999rem) {
-    .ab-profile { container: profile / size; }
-    .ab-profile-content > :first-child { flex-shrink:0; }
-    .ab-greeting details[open] > div {
-      max-height:calc(100cqh - 68px);
-      overscroll-behavior:contain;
-    }
-    .ab-profile-links, .ab-profile-content { scroll-padding-block:8px; }
-    .ab-profile textarea { font-size:16px; }
-  }
-  @container profile (max-height:480px) {
-    .ab-greeting { margin-bottom:12px; }
-    .ab-greeting h1 { margin-block:0; }
-    .ab-links-heading { margin-top:20px; }
-    .ab-profile-add { margin-top:8px; }
-    .ab-profile-links:not(:has([data-link-id])) { padding-bottom:0; }
-  }
-  @container profile (max-height:360px) {
-    .ab-profile-content {
-      display:block;
-      overflow-y:auto;
-      overscroll-behavior:contain;
-    }
-    .ab-profile-links { overflow:visible; padding-bottom:4px; }
-  }
-  /* A landscape keyboard may leave less space than the controls alone. */
-  @container profile (max-height:150px) {
-    .ab-profile > section { overflow-y:auto; overscroll-behavior:contain; }
-    .ab-profile-content { overflow:visible; flex:none; }
-  }
-`;

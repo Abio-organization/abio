@@ -840,10 +840,9 @@ function Themes({ editor }: Props) {
 export function AppearanceTools({
   tool,
   editor,
-  open,
 }: Props & { tool: Tool; open: (tool: Tool) => void }) {
   const Panel = { Header, Themes, Wallpaper, Text: TextPanel, Buttons, Colors }[
     tool
   ];
-  return <Panel editor={editor} open={open} />;
+  return <Panel editor={editor} />;
 }

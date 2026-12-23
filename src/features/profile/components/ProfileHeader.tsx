@@ -1,104 +1,64 @@
-import { BadgeCheck, Check, MapPin, Pencil, User as UserIcon, X } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-
-import { getApiErrorMessage } from '@/shared/lib/api-error'
-import { toast } from '@/shared/lib/toast'
+import { Dialog } from '@base-ui/react/dialog'
+import { BadgeCheck, Camera, MapPin, Pencil, User as UserIcon, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react'
 
 import type { User } from '@/features/auth/types'
-
-import { LocationInput } from '@/features/profile/components/LocationInput'
 import { useUpdateProfile, useUpdateProfileAvatar } from '@/features/profile/hooks/use-profile'
+import { getApiErrorMessage } from '@/shared/lib/api-error'
+import { toast } from '@/shared/lib/toast'
+import { LocationInput } from './LocationInput'
 
-interface UseInlineEditOptions {
-  commitOnEnter?: boolean
-}
-
-function useInlineEdit(initialValue: string, onCommit: (value: string) => void, options: UseInlineEditOptions = {}) {
-  const [isEditing, setIsEditing] = useState(false)
-  const [value, setValue] = useState(initialValue)
-  const savedValue = useRef(initialValue)
-  const skipBlurSave = useRef(false)
-
-  useEffect(() => {
-    savedValue.current = initialValue
-    if (!isEditing) setValue(initialValue)
-  }, [initialValue, isEditing])
-
-  const commit = () => {
-    setIsEditing(false)
-    const trimmed = value.trim()
-    if (trimmed === savedValue.current) return
-    savedValue.current = trimmed
-    onCommit(trimmed)
+function profileFields(user: User) {
+  return {
+    displayName: user.name,
+    bio: user.profile?.bio ?? '',
+    location: user.profile?.location ?? '',
   }
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (options.commitOnEnter && e.key === 'Enter') {
-      e.preventDefault()
-      commit()
-    }
-    if (e.key === 'Escape') {
-      skipBlurSave.current = true
-      setValue(savedValue.current)
-      setIsEditing(false)
-    }
-  }
-
-  const handleBlur = () => {
-    if (skipBlurSave.current) {
-      skipBlurSave.current = false
-      return
-    }
-    commit()
-  }
-
-  return { isEditing, startEditing: () => setIsEditing(true), value, setValue, handleKeyDown, handleBlur }
 }
 
 interface ProfileHeaderProps {
   user: User
+  stats?: { clicks: number; live: number }
+  onShare: () => void
 }
 
-export function ProfileHeader({ user }: ProfileHeaderProps) {
-  const updateProfileMutation = useUpdateProfile()
-  const updateAvatarMutation = useUpdateProfileAvatar()
-  const fileInputRef = useRef<HTMLInputElement>(null)
+export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
+  const header = useRef<HTMLDivElement>(null)
+  const update = useUpdateProfile()
+  const upload = useUpdateProfileAvatar()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(() => profileFields(user))
+  const avatar = avatarPreview ?? user.profile?.avatarUrl
+  const { username, bio, location } = user.profile ?? {}
 
-  const [avatarPreview, setAvatarPreview] = useState(user.profile?.avatarUrl ?? null)
-  const [isEditingLocation, setIsEditingLocation] = useState(false)
-  const [locationDraft, setLocationDraft] = useState(user.profile?.location ?? '')
+  // Reuse the short-screen scroll behaviour when a tall header would crowd out the links.
+  useLayoutEffect(() => {
+    const node = header.current
+    const column = node?.parentElement
+    if (!node || !column) return
+    const measure = () => {
+      node.toggleAttribute('data-tall', column.clientHeight - node.offsetHeight < 270)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    observer.observe(column)
+    measure()
+    return () => observer.disconnect()
+  }, [])
 
-  useEffect(() => {
-    setAvatarPreview(user.profile?.avatarUrl ?? null)
-  }, [user.profile?.avatarUrl])
+  useEffect(
+    () => () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview)
+    },
+    [avatarPreview],
+  )
 
-  const saveDisplayName = (displayName: string) => {
-    updateProfileMutation.mutate(
-      { displayName: displayName || user.name },
-      {
-        onSuccess: () => toast.success('Name updated'),
-        onError: (error) => toast.error('Could not update name', { description: getApiErrorMessage(error) }),
-      },
-    )
-  }
-
-  const saveBio = (bio: string) => {
-    updateProfileMutation.mutate(
-      { bio },
-      {
-        onSuccess: () => toast.success('Bio updated'),
-        onError: (error) => toast.error('Could not update bio', { description: getApiErrorMessage(error) }),
-      },
-    )
-  }
-
-  const nameEdit = useInlineEdit(user.name, saveDisplayName, { commitOnEnter: true })
-  const bioEdit = useInlineEdit(user.profile?.bio ?? '', saveBio)
-
-  const handleAvatarClick = () => fileInputRef.current?.click()
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  function changeAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
     if (!file.type.startsWith('image/')) {
       toast.error('Please select an image file')
@@ -109,136 +69,167 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
       return
     }
     setAvatarPreview(URL.createObjectURL(file))
-    updateAvatarMutation.mutate(file, {
+    upload.mutate(file, {
       onSuccess: () => toast.success('Avatar updated'),
       onError: (error) => toast.error('Could not update avatar', { description: getApiErrorMessage(error) }),
+      onSettled: () => setAvatarPreview(null),
     })
   }
 
-  const handleLocationEdit = () => {
-    setLocationDraft(user.profile?.location ?? '')
-    setIsEditingLocation(true)
-  }
-
-  const handleLocationSave = () => {
-    const trimmed = locationDraft.trim()
-    setIsEditingLocation(false)
-    if (trimmed === (user.profile?.location ?? '')) return
-    updateProfileMutation.mutate(
-      { location: trimmed },
-      {
-        onSuccess: () => toast.success('Location updated'),
-        onError: (error) => toast.error('Could not update location', { description: getApiErrorMessage(error) }),
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!draft.displayName.trim() || update.isPending) return
+    const saved = profileFields(user)
+    const changes: Partial<typeof draft> = {}
+    for (const key of ['displayName', 'bio', 'location'] as const) {
+      if (draft[key] !== saved[key] && draft[key].trim() !== saved[key]) changes[key] = draft[key].trim()
+    }
+    if (!Object.keys(changes).length) {
+      setEditing(false)
+      return
+    }
+    update.mutate(changes, {
+      onSuccess: () => {
+        setEditing(false)
+        toast.success('Profile updated')
       },
-    )
+      onError: (error) => toast.error('Could not update profile', { description: getApiErrorMessage(error) }),
+    })
   }
 
+  const nameStyle = { '--name-length': Math.max(7, Array.from(user.name).length) } as CSSProperties
   return (
-    <div className="flex items-center gap-4">
-      <input ref={fileInputRef} type="file" accept="image/*" disabled={updateAvatarMutation.isPending} onChange={handleAvatarChange} className="hidden" />
-      <button
-        type="button"
-        disabled={updateAvatarMutation.isPending}
-        aria-busy={updateAvatarMutation.isPending}
-        onClick={handleAvatarClick}
-        className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[#331400]/15 shadow-md dark:border-[#F5EEE4]/15"
-        title="Change profile picture"
-      >
-        {avatarPreview ? (
-          <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#FED45C]">
-            <UserIcon className="h-8 w-8 text-[#331400]" />
-          </div>
+    <div className="ab-overlap" ref={header}>
+      <div className="ov-band" aria-hidden="true" />
+      <div className="ov-identity">
+        <h2 style={nameStyle}>{user.name}</h2>
+        {(username || user.isVerified) && (
+          <span className="ov-handle">
+            {username && `/${username}`}
+            {user.isVerified && <BadgeCheck role="img" aria-label="Verified" className="ov-verified" />}
+          </span>
         )}
-      </button>
-
-      <div className="min-w-0 flex-1">
-        <div className="group flex items-center gap-1.5">
-          {nameEdit.isEditing ? (
-            <input
-              autoFocus
-              value={nameEdit.value}
-              onChange={(e) => nameEdit.setValue(e.target.value)}
-              onKeyDown={nameEdit.handleKeyDown}
-              onBlur={nameEdit.handleBlur}
-              maxLength={100}
-              className="min-w-0 flex-1 border-b border-[#331400] bg-transparent text-xl font-semibold text-[#331400] outline-none md:text-2xl dark:border-[#F5EEE4] dark:text-[#F5EEE4]"
-            />
-          ) : (
-            <>
-              <h1 className="truncate text-[15px] md:text-xl font-semibold text-[#331400] md:text-2xl dark:text-[#F5EEE4]">{user.name}</h1>
-              {user.isVerified && <BadgeCheck className="h-5 w-5 shrink-0 fill-[#EA2228] text-white" />}
-              <button
-                type="button"
-                onClick={nameEdit.startEditing}
-                className="shrink-0 text-[#331400]/30 opacity-0 group-hover:opacity-100 hover:text-[#331400] dark:text-[#F5EEE4]/30 dark:hover:text-[#F5EEE4]"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-            </>
-          )}
-        </div>
-
-        {user.profile?.username && <p className="text-xs text-[#666464] md:text-sm dark:text-[#F5EEE4]/50">/{user.profile.username}</p>}
-
-        <div className="group mt-1.5 flex w-full max-w-xs items-start gap-1.5">
-          {bioEdit.isEditing ? (
-            <textarea
-              autoFocus
-              value={bioEdit.value}
-              onChange={(e) => bioEdit.setValue(e.target.value)}
-              onKeyDown={bioEdit.handleKeyDown}
-              onBlur={bioEdit.handleBlur}
-              maxLength={30}
-              rows={2}
-              className="min-w-0 flex-1 resize-none overflow-y-hidden border-b border-[#331400] bg-transparent text-sm text-[#331400] outline-none dark:border-[#F5EEE4] dark:text-[#F5EEE4]"
-            />
-          ) : (
-            <>
-              <p className="min-w-0 flex-1 truncate text-xs lg:text-sm text-[#331400]/80 dark:text-[#F5EEE4]/70">
-                {user.profile?.bio || <span className="text-[#666464]/50 italic">Add a short bio</span>}
-              </p>
-              <button
-                type="button"
-                onClick={bioEdit.startEditing}
-                className="shrink-0 text-[#331400]/30 opacity-0 group-hover:opacity-100 hover:text-[#331400] dark:text-[#F5EEE4]/30 dark:hover:text-[#F5EEE4]"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-            </>
-          )}
-        </div>
-
-        <div className="mt-2">
-          {isEditingLocation ? (
-            <div className="flex items-center gap-2">
-              <div className="max-w-55  flex-1">
-                <LocationInput value={locationDraft} onChange={setLocationDraft} />
-              </div>
-              <button type="button" onClick={handleLocationSave} className="text-green-600  hover:text-green-700">
-                <Check className="h-6 w-6" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsEditingLocation(false)}
-                className="text-[#331400]/40 hover:text-[#331400] dark:text-[#F5EEE4]/40 dark:hover:text-[#F5EEE4]"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleLocationEdit}
-              className="flex w-fit items-center gap-1.5 border border-[#331400]/15 px-2 py-1 text-xs lg:text-sm  shadow-md text-[#666464] hover:border-[#331400]/40 dark:border-[#F5EEE4]/15 dark:text-[#F5EEE4]/50"
-            >
-              <MapPin className="h-3 w-3" />
-              <span className="max-w-45  truncate">{user.profile?.location || 'Add location'}</span>
-            </button>
-          )}
-        </div>
       </div>
+      <div className="ov-photo">
+        <label className="ov-portrait" title="Change photo">
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            hidden
+            disabled={upload.isPending || update.isPending}
+            onChange={changeAvatar}
+          />
+          {avatar ? <img src={avatar} alt={user.name} /> : <UserIcon aria-hidden="true" />}
+        </label>
+        <button
+          type="button"
+          className="ov-camera"
+          aria-label="Change photo"
+          title="Change photo"
+          disabled={upload.isPending || update.isPending}
+          aria-busy={upload.isPending}
+          onClick={() => fileInput.current?.click()}
+        >
+          <Camera aria-hidden="true" />
+        </button>
+      </div>
+      <p className={bio ? 'ov-bio' : 'ov-bio ov-placeholder'}>{bio || 'Add a short bio'}</p>
+      <div className="ov-chips">
+        <button
+          type="button"
+          className="ov-location"
+          title={location || 'Add location'}
+          disabled={upload.isPending}
+          onClick={() => {
+            setDraft(profileFields(user))
+            setEditing(true)
+          }}
+        >
+          <MapPin aria-hidden="true" />
+          <span>{location || 'Add location'}</span>
+        </button>
+        {stats && (
+          <>
+            <span className="ov-stat">
+              <strong>{stats.clicks.toLocaleString()}</strong> {stats.clicks === 1 ? 'click' : 'clicks'}
+            </span>
+            <span className="ov-stat">
+              <strong>{stats.live.toLocaleString()}</strong>{' '}
+              <span className="ov-links-word">{stats.live === 1 ? 'link' : 'links'} </span>live
+            </span>
+          </>
+        )}
+      </div>
+      <Dialog.Root
+        open={editing}
+        onOpenChange={(open) => {
+          if (update.isPending) return
+          if (open) setDraft(profileFields(user))
+          setEditing(open)
+        }}
+      >
+        <div className="ov-actions">
+          {/* <button
+            type="button"
+            aria-label="Share profile"
+            title="Share profile"
+            aria-haspopup="dialog"
+            disabled={!username}
+            onClick={onShare}
+          >
+            <Share aria-hidden="true" />
+          </button> */}
+          <Dialog.Trigger disabled={upload.isPending} aria-label="Edit profile" title="Edit profile">
+            <Pencil aria-hidden="true" />
+            <span>Edit profile</span>
+          </Dialog.Trigger>
+        </div>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="ab-profile-shade" />
+          <Dialog.Popup className="ab-profile-popup" initialFocus={nameInput}>
+            <div className="pophead">
+              <Dialog.Title>Edit profile</Dialog.Title>
+              <Dialog.Close aria-label="Close" disabled={update.isPending}>
+                <X />
+              </Dialog.Close>
+            </div>
+            <form onSubmit={save}>
+              <label>
+                Name
+                <input
+                  ref={nameInput}
+                  maxLength={100}
+                  required
+                  value={draft.displayName}
+                  onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
+                />
+              </label>
+              <label>
+                Bio
+                <textarea
+                  rows={2}
+                  maxLength={30}
+                  value={draft.bio}
+                  onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
+                />
+              </label>
+              <LocationInput
+                searchAfterTyping
+                value={draft.location}
+                onChange={(value) => setDraft({ ...draft, location: value })}
+              />
+              <button
+                className="emphasis"
+                type="submit"
+                disabled={update.isPending || !draft.displayName.trim()}
+              >
+                {update.isPending ? 'Saving…' : 'Save changes'}
+              </button>
+            </form>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   )
 }

@@ -1,0 +1,1451 @@
+.ab-dashboard-main:has(> .ab-my-page),
+.ab-profile-popup {
+  --fg: #171613;
+  --base: #fff;
+  --secondary-ink: #686764;
+  --weak: #888780;
+  --ink2: #2d2c28;
+  --keyline: #e6e5e0;
+  --soft: #f6f6f3;
+  --dot: #deded8;
+  --gold: #ffda63;
+  --highlight: #fff8e4;
+  --black: #151412;
+}
+.dark .ab-dashboard-main:has(> .ab-my-page),
+.dark .ab-profile-popup {
+  --fg: #f6f5ee;
+  --base: #171613;
+  --secondary-ink: #bdbab5;
+  --weak: #a6a39e;
+  --ink2: #efece6;
+  --keyline: #3e3b36;
+  --soft: #24221f;
+  --dot: #3e3c36;
+  --highlight: #363024;
+}
+.ab-dashboard-main:has(> .ab-my-page) {
+  background: var(--base);
+  padding: clamp(24px, 2.65vw, 52px) clamp(28px, 3.6vw, 66px);
+  overflow: clip;
+}
+.ab-my-page,
+.ab-profile-popup {
+  color: var(--fg);
+  font-family: 'Geist Variable', sans-serif;
+  line-height: 1.3;
+  text-align: left;
+}
+.ab-my-page button,
+.ab-profile-popup button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 0.16s,
+    background-color 0.16s,
+    border-color 0.16s,
+    transform 0.16s;
+}
+.ab-my-page :is(button, a, summary, [role='switch']):focus-visible,
+.ab-profile-popup :focus-visible {
+  outline: 3px solid #f5b525;
+  outline-offset: 3px;
+}
+.ab-my-page button:active,
+.ab-profile-popup button:active {
+  transform: scale(0.96);
+}
+.ab-my-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  max-width: 1420px;
+  margin: auto;
+  container-type: inline-size;
+}
+.ab-my-page .workspaceHead,
+.ab-my-page .headtools,
+.ab-my-page .headtools > button,
+.ab-my-page .library-head,
+.ab-my-page .preview-header,
+.ab-my-page .preview-header h2,
+.ab-my-page .trackActions,
+.ab-my-page .reads,
+.ab-my-page .library-head p,
+.ab-my-page .workspaceHead h1,
+.ab-profile-popup .pophead,
+.ab-profile-popup .pophead button,
+.ab-profile-popup .emphasis {
+  display: flex;
+  align-items: center;
+}
+.ab-my-page .workspaceHead {
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  flex: none;
+  margin-bottom: clamp(24px, 2.2vw, 36px);
+}
+.ab-my-page .workspaceHead h1 {
+  position: relative;
+  white-space: nowrap;
+  font-size: clamp(28px, 2.4vw, 36px);
+  font-weight: 780;
+  letter-spacing: -0.057em;
+  line-height: 1.1;
+  gap: 6px;
+}
+.ab-my-page .workspaceHead h1 svg {
+  height: 0.72em;
+  width: 0.72em;
+  color: #ffbf22;
+  align-self: flex-start;
+  transform: translateY(-0.04em);
+}
+.ab-my-page .headtools {
+  flex: none;
+  gap: 10px;
+}
+.ab-my-page .headtools > button {
+  justify-content: center;
+  height: 44px;
+  min-width: 44px;
+  gap: 9px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  font-size: 15px;
+  background: var(--base);
+  color: var(--fg);
+  border: 1px solid var(--keyline);
+}
+.ab-my-page .headtools > button svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.9;
+}
+.ab-my-page .headtools .pagecopy {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--keyline);
+  height: 44px;
+  font-weight: 520;
+  font-size: 14px;
+}
+.ab-my-page .headtools .pagecopy a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: min(27vw, 325px);
+  padding-left: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ab-my-page .headtools .pagecopy a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ab-my-page .headtools .pagecopy button {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  min-width: 44px;
+  height: 42px;
+}
+.ab-my-page .headtools .pagecopy svg {
+  width: 16px;
+}
+.ab-my-page .headtools .send,
+.ab-profile-popup .emphasis {
+  background: var(--fg);
+  color: var(--base);
+  border: 1px solid var(--fg);
+  padding: 0 20px;
+}
+.ab-my-page .headtools .smallPreview {
+  display: none;
+}
+.ab-my-page .workgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(342px, 30vw, 456px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(30px, 3.3vw, 60px);
+  flex: 1;
+  min-height: 0;
+}
+.ab-my-page .editorSide {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  container-name: profileEditor;
+  container-type: inline-size;
+}
+/* Profile header. The band and portrait share grid lines, including when copy wraps. */
+.ab-my-page .ab-overlap {
+  --photo-size: clamp(164px, 32.6cqw, 240px);
+  --photo-left: clamp(20px, 12cqw - 31px, 64px);
+  --photo-shadow: 10px;
+  --copy-left: calc(var(--photo-left) + var(--photo-size) + clamp(22px, 5.5cqw, 46px));
+  --inset: clamp(18px, 3cqw, 28px);
+  --paper: var(--base);
+  --name-max: var(--text-9xl, 8rem);
+  --bio-size: clamp(var(--text-xl, 1.25rem), 3.9cqw, var(--text-3xl, 1.875rem));
+  --button-size: 56px;
+  --lift: 4px;
+  --band-end: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto auto;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  background: var(--base);
+  color: var(--black);
+}
+.dark .ab-my-page .ab-overlap {
+  --paper: var(--fg);
+}
+.ab-overlap > * {
+  grid-column: 1;
+  min-width: 0;
+}
+.ab-overlap .ov-band {
+  grid-row: 1 / var(--band-end);
+  min-height: 300px;
+  background: var(--gold);
+  border-bottom: 3px solid var(--black);
+  z-index: -1;
+}
+.ab-overlap .ov-identity,
+.ab-overlap .ov-bio,
+.ab-overlap .ov-chips {
+  margin-inline: var(--copy-left) var(--inset);
+}
+.ab-overlap .ov-identity {
+  container-type: inline-size;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: end;
+  align-items: baseline;
+  gap: 14px;
+  padding-block: 22px 16px;
+}
+.ab-overlap .ov-identity h2 {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(var(--text-3xl, 2.25rem), max(150cqw, 200cqw - 192px) / var(--name-length), var(--name-max));
+  letter-spacing: -0.05em;
+  font-weight: 900;
+  line-height: 0.93;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ab-overlap .ov-handle {
+  display: block;
+  max-width: calc(100% - 6px);
+  padding: 5px 11px;
+  background: var(--black);
+  color: var(--gold);
+  font-size: clamp(var(--text-sm, .875rem), 5cqw, var(--text-xl, 1.25rem));
+  font-weight: 700;
+  line-height: 1.25;
+  transform: rotate(-4deg);
+  overflow-wrap: anywhere;
+}
+.ab-overlap .ov-verified {
+  display: inline-block;
+  vertical-align: -.14em;
+  margin-inline-start: .3em;
+  width: 1.1em;
+  height: 1.1em;
+}
+.ab-overlap .ov-bio {
+  grid-row: 3;
+  margin-bottom: 30px;
+  max-width: 640px;
+  font-size: var(--bio-size);
+  font-weight: 500;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ab-overlap .ov-photo {
+  grid-row: 1 / var(--band-end);
+  position: absolute;
+  bottom: 1.5px;
+  left: var(--photo-left);
+  transform: translateY(50%);
+  width: var(--photo-size);
+  height: var(--photo-size);
+}
+.ab-overlap .ov-portrait {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  cursor: pointer;
+  background: var(--paper);
+  border: 6px solid var(--paper);
+  border-radius: 50%;
+  outline: 3px solid var(--black);
+  /* box-shadow: var(--photo-shadow) var(--photo-shadow)  var(--black); */
+  overflow: hidden;
+}
+.ab-overlap .ov-portrait img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.ab-overlap .ov-portrait > svg {
+  width: 50%;
+  height: 50%;
+}
+.ab-overlap .ov-actions {
+  grid-row: 1;
+  display: flex;
+  gap: 14px;
+  justify-self: end;
+  margin: var(--inset) var(--inset) 0 0;
+}
+.ab-my-page .ab-overlap button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--paper);
+  color: var(--black);
+  border: 3px solid var(--black);
+  border-radius: 0;
+  box-shadow: var(--lift) var(--lift) 0 var(--black);
+  font-weight: 500;
+  transition: box-shadow .16s, transform .16s;
+}
+.ab-overlap .ov-actions button {
+  height: var(--button-size);
+  min-width: var(--button-size);
+  border: none;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+.ab-overlap .ov-actions button:last-child {
+  padding-inline: 16px;
+  font-size: var(--text-lg, 1.125rem);
+}
+.ab-overlap button > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  stroke-width: 2.25;
+}
+.ab-my-page .ab-overlap .ov-camera {
+  position: absolute;
+  right: 3%;
+  bottom: 3%;
+  background: var(--black);
+  color: var(--paper);
+  border-color: var(--paper);
+  width: 52px;
+  height: 52px;
+}
+.ab-overlap .ov-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  grid-row: 4;
+  padding-block: 22px 10px;
+  min-height: calc(var(--photo-size) / 2 + var(--photo-shadow) + 5px);
+  gap: 14px;
+  font-weight: 500;
+  font-size: clamp(var(--text-sm, .875rem), 2cqw, var(--text-base, 1rem));
+}
+.ab-overlap .ov-chips > * {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 clamp(9px, 1.6cqw, 16px);
+  border: 3px solid var(--black);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ab-overlap .ov-stat {
+  display: block;
+  align-content: center;
+  background: var(--gold);
+  border-width: 2px;
+}
+.ab-overlap .ov-stat strong {
+  font-weight: 800;
+}
+.ab-my-page .ab-overlap .ov-location {
+  --lift: 0;
+  border-width: 2px;
+  gap: 5px;
+  text-align: left;
+}
+.ab-overlap .ov-location svg {
+  width: 17px;
+  height: 17px;
+}
+.ab-overlap .ov-location span {
+  min-width: 0;
+}
+.ab-my-page .ab-overlap button:disabled {
+  cursor: default;
+  opacity: .55;
+}
+.ab-my-page .ab-overlap button:focus-visible {
+  outline: 3px solid var(--black);
+  outline-offset: 5px;
+}
+.dark .ab-overlap button:focus-visible {
+  outline-color: var(--fg);
+  box-shadow: 0 0 0 5px var(--black);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ab-my-page .ab-overlap button:enabled:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--black);
+  }
+  .ab-my-page .ab-overlap .ov-actions button:enabled:hover {
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  }
+  .ab-my-page .ab-overlap .ov-location:enabled:hover {
+    box-shadow: none;
+  }
+}
+.ab-my-page .ab-overlap button:enabled:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-my-page .ab-overlap button:enabled:active {
+    transform: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .ab-my-page .ab-overlap {
+    --photo-size: 180px;
+    --photo-left: 24px;
+    --copy-left: 230px;
+    --name-max: 5.5rem;
+    --bio-size: var(--text-2xl, 1.5rem);
+  }
+  .ab-overlap .ov-band {
+    min-height: 264px;
+  }
+}
+@container profileEditor (max-width: 550px) {
+  .ab-overlap .ov-identity h2 {
+    font-size: clamp(var(--text-3xl, 1.875rem), 184cqw / var(--name-length), var(--name-max));
+  }
+}
+@media (max-width: 639px) {
+  .ab-my-page .ab-overlap {
+    --band-end: 2;
+    --inset: min(20px, 6.25cqw);
+    --photo-size: min(150px, 45.8cqw);
+    --photo-left: var(--inset);
+    --photo-shadow: 7px;
+    --copy-left: var(--inset);
+    --name-max: 4.75rem;
+    --bio-size: var(--text-2xl, 1.5rem);
+    --button-size: 48px;
+    --lift: 3px;
+    grid-template-rows: auto auto auto auto;
+  }
+  .ab-overlap .ov-band {
+    min-height: 240px;
+  }
+  .ab-overlap .ov-identity {
+    grid-row: 1;
+    align-content: start;
+    gap: 12px;
+    padding-block: 18px calc(var(--photo-size) / 2 + 18px);
+  }
+  .ab-overlap .ov-identity h2 {
+    flex-basis: 100%;
+    font-size: clamp(var(--text-4xl, 2.25rem), 204cqw / var(--name-length), var(--name-max));
+  }
+  .ab-overlap .ov-handle {
+    margin-left: 3px;
+    font-size: var(--text-base, 1rem);
+  }
+  .ab-overlap .ov-portrait {
+    border-width: 5px;
+  }
+  .ab-my-page .ab-overlap .ov-camera {
+    width: 44px;
+    height: 44px;
+  }
+  .ab-overlap .ov-actions {
+    grid-row: 2;
+    min-height: calc(var(--photo-size) / 2 + 4px);
+    gap: clamp(8px, 3.4cqw, 14px);
+  }
+  .ab-overlap .ov-actions button:last-child {
+    padding: 0;
+  }
+  .ab-overlap .ov-actions span,
+  .ab-overlap .ov-links-word {
+    display: none;
+  }
+  .ab-overlap .ov-bio {
+    color: var(--fg);
+    margin-block: 8px 0;
+  }
+  .ab-overlap .ov-placeholder {
+    color: var(--secondary-ink);
+  }
+  .ab-overlap .ov-chips {
+    min-height: 0;
+    padding-top: 16px;
+    font-size: var(--text-sm, .875rem);
+  }
+  .ab-overlap .ov-chips > * {
+    min-height: 40px;
+    padding-inline: 9px;
+  }
+  /* Enlarge the hit area without changing the 40px chip. */
+  .ab-overlap .ov-location {
+    position: relative;
+  }
+  .ab-overlap .ov-location::after {
+    content: '';
+    position: absolute;
+    inset: -5px -3px;
+  }
+}
+/* In a short editor, let the header move with the content inside the fixed dashboard. */
+.ab-my-page .editorSide:has(> .ab-overlap[data-tall]) {
+  display: block;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior-y: contain;
+}
+
+.ab-my-page .library-head {
+  justify-content: space-between;
+  gap: 16px;
+  margin: clamp(30px, 4.4vh, 48px) 0 18px;
+  flex: none;
+}
+.ab-my-page .library-head h2 {
+  font-size: clamp(26px, 4cqw, 33px);
+  font-weight: 745;
+  letter-spacing: -0.052em;
+  line-height: 1.15;
+}
+.ab-my-page .library-head p {
+  gap: 8px;
+  font-size: 14px;
+  margin-top: 6px;
+  letter-spacing: -0.008em;
+  color: var(--secondary-ink);
+}
+.ab-my-page .library-head p b {
+  font-weight: 800;
+}
+.ab-my-page .add > button {
+  height: 46px;
+  width: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  border: 0;
+  background: var(--fg);
+  color: var(--base);
+  font:
+    650 15px 'Geist Variable',
+    sans-serif;
+  padding-inline: 19px;
+  letter-spacing: -0.015em;
+}
+.ab-my-page .add > button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.25;
+  color: var(--gold);
+}
+.dark .ab-my-page .add > button svg {
+  color: var(--black);
+}
+.ab-my-page .library {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+  border-top: 1px solid var(--keyline);
+  flex: 1;
+}
+.ab-my-page .library::-webkit-scrollbar {
+  display: none;
+}
+.ab-my-page .library:has(.moving) {
+  position: relative;
+  isolation: isolate;
+}
+.ab-my-page .library button:focus-visible {
+  outline-offset: -2px;
+}
+.ab-my-page .library .track {
+  margin: 0;
+  padding-block: clamp(18px, 2.6vh, 28px);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 24px 52px minmax(0, 1fr) auto auto;
+  grid-template-areas: 'drag logo name reads controls';
+  column-gap: clamp(10px, 1.8cqw, 20px);
+  row-gap: 6px;
+  border-bottom: 1px solid var(--keyline);
+  background: var(--base);
+  position: relative;
+}
+.ab-my-page .library .track.moving {
+  background: var(--highlight);
+  z-index: 2;
+  box-shadow: 0 3px 0 var(--fg);
+}
+.ab-my-page .handle {
+  grid-area: drag;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: grab !important;
+  color: var(--weak);
+  width: 38px;
+  margin-left: -9px;
+  height: 48px;
+}
+.ab-my-page .handle:active {
+  cursor: grabbing !important;
+}
+.ab-my-page .logoTile {
+  grid-area: logo;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  background: var(--soft);
+  font-size: 24px;
+}
+.ab-my-page .logoTile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ab-my-page .trackTitle {
+  grid-area: name;
+  min-width: 0;
+}
+.ab-my-page .lineTitle {
+  font-weight: 696;
+  letter-spacing: -0.025em;
+  font-size: 19px;
+  line-height: 1.22;
+}
+.ab-my-page .destination,
+.ab-my-page .lineTitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ab-my-page .destination {
+  margin-top: 5px;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--secondary-ink);
+}
+.ab-my-page .track.private .logoTile,
+.ab-my-page .track.private .trackTitle {
+  opacity: 0.65;
+}
+.ab-my-page .reads {
+  grid-area: reads;
+  gap: 10px;
+  color: var(--ink2);
+  margin: 0 clamp(3px, 2.4cqw, 26px) 0 0;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ab-my-page .readmeter {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  align-items: stretch;
+}
+.ab-my-page .readmeter i {
+  width: 4px;
+  display: block;
+  background: var(--keyline);
+}
+.ab-my-page .readmeter .ink {
+  background: var(--fg);
+}
+.ab-my-page .trackActions {
+  grid-area: controls;
+  gap: 0;
+  justify-content: flex-end;
+}
+.ab-my-page .trackActions button {
+  width: 44px;
+  height: 44px;
+  color: var(--secondary-ink);
+  display: grid;
+  place-items: center;
+}
+.ab-my-page .trackActions [data-slot='switch'] {
+  width: 52px;
+  margin-right: 9px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  height: 44px;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.ab-my-page .trackActions button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+.ab-my-page .trackActions [data-slot='switch'] [data-slot='switch-thumb'] {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 23px;
+  border-radius: 50px;
+  --tw-translate-x: 0px;
+  translate: 0px;
+  box-shadow: none;
+  background: var(--keyline);
+  transition: background 0.2s;
+}
+.ab-my-page .trackActions [data-slot='switch'] [data-slot='switch-thumb']:after {
+  position: absolute;
+  content: '';
+  height: 17px;
+  width: 17px;
+  top: 3px;
+  left: 3px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.27s cubic-bezier(0.15, 1.3, 0.32, 1);
+}
+.ab-my-page .trackActions [data-slot='switch'][data-checked] [data-slot='switch-thumb'] {
+  background: var(--gold);
+}
+.ab-my-page .trackActions [data-slot='switch'][data-checked] [data-slot='switch-thumb']:after {
+  background: var(--black);
+  transform: translateX(17px);
+}
+.ab-my-page .preview-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  background: var(--soft);
+  max-height: 862px;
+}
+.ab-my-page .preview-header {
+  justify-content: space-between;
+  padding: 14px 16px 0 23px;
+}
+.ab-my-page .preview-header h2 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+  gap: 10px;
+}
+.ab-my-page .preview-header h2 i {
+  width: 8px;
+  height: 8px;
+  background: #169750;
+}
+.ab-my-page .preview-header button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+}
+.ab-my-page .previewStage {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  padding: 20px 0 34px;
+  position: relative;
+  isolation: isolate;
+  grid-template: minmax(0, 1fr) / 100%;
+}
+.ab-my-page .previewStage:before {
+  content: '';
+  position: absolute;
+  inset: 14px 14px 22px;
+  z-index: -1;
+  background: radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 14px 14px;
+}
+:is(.ab-my-page, .ab-profile-popup) .view-window {
+  height: min(100%, 654px);
+  width: min(78%, 320px);
+  background: white;
+  color: #331400;
+  box-shadow: 5px 5px 0 #161514;
+  border: 2px solid #161514;
+  isolation: isolate;
+}
+:is(.ab-my-page, .ab-profile-popup) .real-page {
+  height: 100%;
+  width: 100%;
+  border: 0;
+}
+
+:is(.ab-my-page, .ab-profile-popup) .view-window .preview-body > div > div {
+  transition: transform 0.24s ease;
+}
+
+@container profileEditor (max-width:685px) {
+  .ab-my-page .readmeter {
+    gap: 2px;
+    height: 14px;
+  }
+  .ab-my-page .readmeter i {
+    width: 3px;
+  }
+  .ab-my-page .reads {
+    margin-right: 2px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .ab-my-page .trackActions [data-slot='switch'] {
+    margin-right: 2px;
+  }
+  .ab-my-page .library .track {
+    grid-template-columns: 20px 48px minmax(0, 1fr) auto auto;
+  }
+}
+@container profileEditor (max-width:580px) {
+  .ab-my-page .library .track {
+    grid-template-columns: 20px 44px minmax(0, 1fr) auto;
+    grid-template-areas: 'drag logo name controls' 'drag logo reads controls';
+    padding-block: 18px;
+    row-gap: 5px;
+  }
+  .ab-my-page .reads {
+    font-size: 12px;
+    gap: 6px;
+    color: var(--secondary-ink);
+    font-weight: 500;
+  }
+
+  .ab-my-page .readmeter {
+    display: flex;
+    gap: 1.5px;
+    height: 11px;
+  }
+  .ab-my-page .readmeter i {
+    width: 2.4px;
+  }
+  .ab-my-page .trackActions button {
+    width: 38px;
+  }
+  .ab-my-page .trackActions [data-slot='switch'] {
+    width: 46px;
+  }
+  .ab-my-page .lineTitle {
+    font-size: 17px;
+  }
+  .ab-my-page .destination {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ab-my-page {
+    max-width: 700px;
+  }
+  .ab-my-page .workgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ab-my-page .preview-panel {
+    display: none;
+  }
+  .ab-my-page .headtools .smallPreview {
+    display: flex;
+  }
+}
+@media (min-width: 1024px) and (max-height: 735px) {
+  .ab-my-page .workspaceHead {
+    margin-bottom: 20px;
+  }
+  .ab-dashboard-main:has(> .ab-my-page) {
+    padding-block: 22px;
+  }
+  .ab-my-page .library-head {
+    margin-top: 24px;
+    margin-bottom: 14px;
+  }
+  .ab-my-page .library .track {
+    padding-block: 16px;
+  }
+  .ab-my-page .previewStage {
+    padding-block: 10px 26px;
+  }
+}
+@media (max-width: 767px) {
+  .ab-dashboard-main:has(> .ab-my-page) {
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      calc(var(--nav-height) + var(--search-rise) + 12px + env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+  }
+  .ab-my-page {
+    max-width: 615px;
+    container: abioProfile / size;
+  }
+  .ab-my-page .workspaceHead {
+    margin: 4px 0 20px;
+  }
+  .ab-my-page .workspaceHead h1 {
+    font-size: clamp(22px, 6vw, 30px);
+    gap: 3px;
+  }
+  .ab-my-page .headtools {
+    gap: 7px;
+  }
+  .ab-my-page .headtools .deskQR,
+  .ab-my-page .headtools .pagecopy {
+    display: none;
+  }
+  .ab-my-page .headtools .smallPreview {
+    display: flex;
+  }
+  .ab-my-page .headtools > button {
+    height: 44px;
+    min-width: 44px;
+  }
+  .ab-my-page .headtools .send {
+    padding: 0 13px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .ab-my-page .headtools .send svg {
+    width: 17px;
+  }
+
+  .ab-my-page .preview-panel {
+    display: none;
+  }
+  .ab-my-page .workgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ab-my-page .library-head {
+    margin: 28px 0 14px;
+  }
+  .ab-my-page .library-head h2 {
+    font-size: 25px;
+  }
+  .ab-my-page .library-head p {
+    font-size: 13px;
+    margin-top: 4px;
+    gap: 6px;
+  }
+  .ab-my-page .add > button {
+    font-size: 14px;
+    height: 44px;
+    padding-inline: 15px;
+  }
+}
+@container profileEditor (max-width:469px) {
+  .ab-my-page .library .track {
+    grid-template-columns: 16px 44px minmax(0, 1fr) auto;
+    column-gap: 9px;
+    padding-block: 20px;
+  }
+  .ab-my-page .trackActions button {
+    width: 40px;
+  }
+  .ab-my-page .trackActions button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .ab-my-page .trackActions [data-slot='switch'] {
+    width: 44px;
+    margin-right: 0;
+  }
+  .ab-my-page .trackActions [data-slot='switch'] [data-slot='switch-thumb'] {
+    width: 35px;
+    height: 21px;
+  }
+  .ab-my-page .trackActions [data-slot='switch'] [data-slot='switch-thumb']:after {
+    height: 15px;
+    width: 15px;
+  }
+  .ab-my-page .trackActions [data-slot='switch'][data-checked] [data-slot='switch-thumb']:after {
+    transform: translateX(14px);
+  }
+}
+@container profileEditor (max-width:340px) {
+  .ab-my-page .library .track {
+    grid-template-columns: 13px 38px minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  .ab-my-page .trackActions button {
+    width: 36px;
+  }
+  .ab-my-page .trackActions [data-slot='switch'] {
+    width: 37px;
+    margin-right: 0;
+  }
+}
+@media (max-width: 370px) {
+  .ab-my-page .headtools {
+    gap: 4px;
+  }
+  .ab-my-page .headtools .send span {
+    display: none;
+  }
+  .ab-my-page .headtools .send {
+    padding-inline: 9px;
+  }
+}
+@container abioProfile (max-height:669px) {
+  .ab-my-page .workspaceHead {
+    margin: 0 0 12px;
+  }
+  .ab-my-page .library-head {
+    margin-top: 19px;
+    margin-bottom: 10px;
+  }
+  .ab-my-page .library .track {
+    padding-block: 14px;
+  }
+}
+@container abioProfile (max-height:430px) {
+  .ab-my-page .editorSide {
+    display: block;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  .ab-my-page .library {
+    overflow: visible;
+  }
+}
+
+.ab-profile-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(19 15 10 / 0.52);
+}
+
+.ab-profile-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 81;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 880px);
+  width: min(92vw, 432px);
+  background: var(--base);
+  color: var(--fg);
+  padding: 18px 24px 26px;
+  gap: 21px;
+  border: 2px solid var(--fg);
+  box-shadow: 6px 6px 0 var(--black);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.ab-profile-popup.expanded {
+  width: min(94vw, 408px);
+  height: min(93dvh, 806px);
+  padding: 12px 18px 24px;
+  gap: 12px;
+  background: var(--soft);
+}
+.ab-profile-popup.expanded .view-window {
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  max-height: none;
+  margin: 0 auto;
+}
+.ab-profile-popup .pophead {
+  justify-content: space-between;
+  flex: none;
+}
+.ab-profile-popup .pophead h2 {
+  font-weight: 770;
+  font-size: 26px;
+  letter-spacing: -0.045em;
+}
+.ab-profile-popup .pophead button {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  background: var(--soft);
+  margin-right: -7px;
+}
+.ab-profile-popup .pophead button svg {
+  width: 21px;
+}
+.ab-profile-popup form {
+  display: grid;
+  gap: 18px;
+}
+.ab-profile-popup form label {
+  display: grid;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ab-profile-popup input,
+.ab-profile-popup textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ink2);
+  font-size: 16px;
+  font-weight: 450;
+  background: var(--base);
+  border-radius: 0;
+  color: var(--fg);
+}
+.ab-profile-popup .emphasis {
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  font-weight: 650;
+  gap: 10px;
+  background: var(--gold);
+  color: var(--black);
+  border: 2px solid var(--black);
+  box-shadow: 3px 3px var(--black);
+  margin-top: 5px;
+}
+
+@media (max-width: 767px) {
+  .ab-profile-popup {
+    padding: 14px 18px 21px;
+  }
+  .ab-profile-popup.expanded {
+    padding: 8px 12px 18px;
+  }
+}
+@media (min-width: 768px) and (max-height: 582px) {
+  .ab-my-page .editorSide {
+    display: block;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  .ab-my-page .library {
+    overflow: visible;
+  }
+  .ab-my-page .previewStage {
+    padding-block: 4px 12px;
+  }
+}
+@media (hover: hover) {
+  .ab-my-page .track {
+    transition: background 0.18s;
+  }
+  .ab-my-page .library .track:not(.moving):hover {
+    background: var(--soft);
+  }
+  .ab-my-page .track button:hover,
+  .ab-my-page .library .track button.handle:hover {
+    color: var(--fg);
+  }
+  .ab-my-page .track button[title='Delete link']:hover {
+    color: #e3262b;
+  }
+  .ab-my-page .add > button:hover,
+  .ab-my-page .headtools .send:hover {
+    background: var(--gold);
+    color: var(--black);
+    border-color: var(--gold);
+  }
+  .ab-my-page .add > button:hover svg {
+    color: var(--black);
+  }
+  .ab-my-page .preview-header button:hover:hover,
+  .ab-my-page .headtools > button:not(.send):hover {
+    background: var(--highlight);
+  }
+  .ab-profile-popup .emphasis:hover {
+    transform: translate(-1px, -1px);
+  }
+  .ab-profile-popup .emphasis:active {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+}
+@keyframes profileRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes profileFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ab-my-page .library-head,
+  .ab-my-page .library,
+  .ab-my-page .preview-panel,
+  .ab-profile-popup {
+    animation: profileRise 0.42s cubic-bezier(0.17, 0.9, 0.34, 1) backwards;
+  }
+  .ab-my-page .library-head {
+    animation-delay: 55ms;
+  }
+  .ab-my-page .library,
+  .ab-my-page .preview-panel {
+    animation-delay: 95ms;
+  }
+  .ab-profile-popup {
+    animation-duration: 0.25s;
+  }
+  .ab-profile-shade {
+    animation: profileFade 0.2s;
+  }
+  .ab-my-page .logoTile {
+    transition: transform 0.28s cubic-bezier(0.24, 1.5, 0.48, 1);
+  }
+  .ab-my-page .track:not(.moving):hover .logoTile {
+    transform: rotate(-5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-my-page *,
+  .ab-my-page *:after,
+  .ab-profile-popup * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.ab-my-page .workspaceHead h1 {
+  min-width: 0;
+}
+.ab-my-page .workspaceHead h1 span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ab-my-page .workspaceHead h1 svg {
+  flex: none;
+}
+.ab-my-page .headtools > details > summary {
+  border: none;
+  box-shadow: none;
+  height: 44px;
+  width: 40px;
+  color: var(--fg);
+  background: transparent;
+}
+.ab-my-page .headtools > details > div {
+  max-height: calc(100cqh - 72px);
+  overscroll-behavior: contain;
+}
+.ab-my-page .headtools a:hover {
+  text-decoration: underline;
+}
+.ab-my-page .headtools button:disabled,
+.ab-profile-popup button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ab-my-page .library-head {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.ab-my-page .library-head p {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.ab-my-page .add > button {
+  white-space: nowrap;
+}
+.ab-my-page .logoTile {
+  overflow: hidden;
+}
+.ab-my-page .tiktok-tile {
+  filter: invert(1) hue-rotate(180deg);
+}
+.ab-my-page .reads {
+  min-width: 0;
+}
+.ab-my-page .reads > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ab-my-page .trackActions [data-slot='switch']:focus-visible {
+  outline-offset: -2px;
+}
+.ab-my-page .trackActions [data-slot='switch'] [data-slot='switch-thumb'] {
+  pointer-events: none;
+}
+.ab-profile-popup form textarea {
+  resize: vertical;
+}
+.ab-profile-popup form :is(label, input, textarea) {
+  min-width: 0;
+}
+.ab-profile-popup form input {
+  height: 48px;
+}
+.ab-profile-popup form [data-slot='field'] {
+  gap: 7px;
+}
+.ab-profile-popup form ul {
+  position: static;
+  max-height: 9rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: none;
+  color: var(--fg);
+  background: var(--base);
+}
+.ab-profile-popup form ul button {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.ab-profile-popup form ul button:hover {
+  background: var(--soft);
+}
+@container abioProfile (max-height:175px) {
+  .ab-my-page .workgrid {
+    overflow: auto;
+    display: block;
+  }
+  .ab-my-page .editorSide {
+    overflow: visible;
+  }
+  .ab-my-page .workspaceHead {
+    margin: 0;
+  }
+}
+/* My Abio — compact Overlap header */
+.ab-my-page .ab-overlap {
+  --photo-size: clamp(112px, 19cqw, 144px);
+  --photo-left: clamp(18px, 4cqw, 36px);
+  --photo-shadow: 6px;
+  --copy-left: calc(var(--photo-left) + var(--photo-size) + clamp(22px, 4cqw, 34px));
+  --inset: 16px;
+  --name-max: clamp(40px, 8cqw, 48px);
+  --bio-size: var(--text-lg, 1.125rem);
+  --button-size: 44px;
+  --lift: 3px;
+}
+.ab-overlap .ov-band {
+  min-height: 180px;
+}
+.ab-overlap .ov-identity {
+  gap: 10px;
+  padding-block: 12px 10px;
+}
+.ab-overlap .ov-identity h2 {
+  font-size: clamp(1.5rem, 118cqw / var(--name-length), var(--name-max));
+}
+.ab-overlap .ov-handle {
+  padding: 4px 9px;
+  font-size: var(--text-sm, .875rem);
+}
+.ab-overlap .ov-bio {
+  margin-bottom: 18px;
+}
+.ab-overlap .ov-portrait {
+  border-width: 4px;
+}
+.ab-my-page .ab-overlap .ov-camera {
+  width: 44px;
+  height: 44px;
+  right: -3px;
+  bottom: -3px;
+}
+.ab-overlap .ov-actions {
+  gap: 10px;
+}
+.ab-overlap button > svg {
+  width: 18px;
+  height: 18px;
+}
+.ab-overlap .ov-chips {
+  gap: 10px;
+  padding-block: 14px 6px;
+  font-size: var(--text-sm, .875rem);
+}
+.ab-overlap .ov-chips > * {
+  padding-inline: 8px;
+  min-height: 36px;
+}
+.ab-overlap .ov-location {
+  position: relative;
+}
+.ab-overlap .ov-location::after {
+  content: '';
+  position: absolute;
+  inset: -7px -3px;
+}
+.ab-overlap .ov-location svg {
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 640px) {
+  .ab-overlap .ov-actions button:last-child {
+    padding-inline: 12px;
+    font-size: var(--text-base, 1rem);
+  }
+}
+@media (max-width: 639px) {
+  .ab-my-page .ab-overlap {
+    --photo-size: 100px;
+    --photo-left: var(--inset);
+    --copy-left: var(--inset);
+    --name-max: 2.5rem;
+    --photo-shadow: 5px;
+  }
+  .ab-overlap .ov-band {
+    min-height: 156px;
+  }
+  .ab-overlap .ov-identity {
+    gap: 8px;
+    padding-block: 14px calc(var(--photo-size) / 2 + 12px);
+  }
+  .ab-overlap .ov-actions {
+    margin-top: 12px;
+    min-height: 50px;
+  }
+  .ab-overlap .ov-bio {
+    margin-block: 8px 0;
+  }
+  .ab-overlap .ov-chips {
+    padding-top: 12px;
+  }
+}
