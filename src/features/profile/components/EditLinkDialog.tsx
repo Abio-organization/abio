@@ -66,6 +66,7 @@ export function EditLinkDialog({ link, trigger, onClosed }: EditLinkDialogProps)
   const [revision, setRevision] = useState(0)
   const update = useUpdateLink()
   const labelRef = useRef<HTMLInputElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const viewport = useEditorViewport()
   const drag = useRef<{ id: number; start: number } | null>(null)
   const id = useId()
@@ -125,7 +126,7 @@ export function EditLinkDialog({ link, trigger, onClosed }: EditLinkDialogProps)
         <Dialog.Viewport className="ab-edit-viewport" ref={viewport}>
           <Dialog.Popup
             className="ab-edit-link"
-            initialFocus={labelRef}
+            initialFocus={headingRef}
             finalFocus={() => trigger}
             aria-modal="true"
           >
@@ -147,7 +148,9 @@ export function EditLinkDialog({ link, trigger, onClosed }: EditLinkDialogProps)
             >
               <div className="edit-grip" aria-hidden="true" />
               <div className="edit-heading">
-                <Dialog.Title>Edit link</Dialog.Title>
+                <Dialog.Title ref={headingRef} tabIndex={-1}>
+                  Edit link
+                </Dialog.Title>
                 <Dialog.Close className="edit-close" aria-label="Close" disabled={update.isPending}>
                   <X aria-hidden="true" />
                 </Dialog.Close>
