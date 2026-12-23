@@ -27,12 +27,8 @@ import { toast } from '@/shared/lib/toast'
 
 import { useDeleteLink, useReorderLinks, useUpdateLink } from '@/features/links'
 import type { Link } from '@/features/links/types'
-import {
-  buildPlatformUrl,
-  isValidWhatsAppInput,
-  WHATSAPP_PHONE_FORMAT_ERROR,
-} from '@/features/onboarding/data'
 
+import { EditLinkDialog } from '@/features/profile/components/EditLinkDialog'
 import { LinkRow } from '@/features/profile/components/LinkRow'
 
 interface LinkListProps {
@@ -44,7 +40,7 @@ export function LinkList({ links }: LinkListProps) {
   const updateMutation = useUpdateLink()
   const deleteMutation = useDeleteLink()
 
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{ link: Link; trigger: HTMLButtonElement } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Link | null>(null)
 
   const sensors = useSensors(
@@ -67,32 +63,6 @@ export function LinkList({ links }: LinkListProps) {
     reorderMutation.mutate(
       reordered.map((link, index) => ({ id: link.id, displayOrder: index })),
       { onError: () => toast.error('Failed to save new order') },
-    )
-  }
-
-  const handleSaveEdit = (link: Link, title: string, url: string) => {
-    let normalizedUrl = url
-    if (link.platform === 'whatsapp') {
-      if (!isValidWhatsAppInput(url)) {
-        toast.warning('Add the country code to your WhatsApp number', {
-          description: WHATSAPP_PHONE_FORMAT_ERROR,
-        })
-        return
-      }
-      normalizedUrl = buildPlatformUrl('whatsapp', url)
-    }
-
-    // The backend requires `platform` whenever `url` is present in the body — even
-    // unchanged — for any URL it can't auto-detect as a known social platform.
-    updateMutation.mutate(
-      { id: link.id, payload: { title, url: normalizedUrl, platform: link.platform } },
-      {
-        onSuccess: () => {
-          setEditingId(null)
-          toast.success('Link updated')
-        },
-        onError: (error) => toast.error('Could not update link', { description: getApiErrorMessage(error) }),
-      },
     )
   }
 
@@ -135,10 +105,7 @@ export function LinkList({ links }: LinkListProps) {
               <LinkRow
                 key={link.id}
                 link={link}
-                isEditing={editingId === link.id}
-                onStartEdit={() => setEditingId(link.id)}
-                onSaveEdit={(title, url) => handleSaveEdit(link, title, url)}
-                onCancelEdit={() => setEditingId(null)}
+                onStartEdit={(trigger) => setEditing({ link, trigger })}
                 onToggleVisible={(isVisible) => handleToggleVisible(link, isVisible)}
                 onRequestDelete={() => setDeleteTarget(link)}
               />
@@ -146,6 +113,8 @@ export function LinkList({ links }: LinkListProps) {
           </div>
         </SortableContext>
       </DndContext>
+
+      {editing && <EditLinkDialog {...editing} onClosed={() => setEditing(null)} />}
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>
