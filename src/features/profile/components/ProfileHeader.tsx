@@ -1,103 +1,133 @@
-import { Dialog } from '@base-ui/react/dialog'
-import { BadgeCheck, Camera, MapPin, Pencil, User as UserIcon, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react'
+import { Dialog } from "@base-ui/react/dialog";
+import {
+  BadgeCheck,
+  Camera,
+  MapPin,
+  Pencil,
+  User as UserIcon,
+  X,
+} from "lucide-react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 
-import type { User } from '@/features/auth/types'
-import { useUpdateProfile, useUpdateProfileAvatar } from '@/features/profile/hooks/use-profile'
-import { getApiErrorMessage } from '@/shared/lib/api-error'
-import { toast } from '@/shared/lib/toast'
-import { LocationInput } from './LocationInput'
+import type { User } from "@/features/auth/types";
+import {
+  useUpdateProfile,
+  useUpdateProfileAvatar,
+} from "@/features/profile/hooks/use-profile";
+import { getApiErrorMessage } from "@/shared/lib/api-error";
+import { toast } from "@/shared/lib/toast";
+import { LocationInput } from "./LocationInput";
 
 function profileFields(user: User) {
   return {
     displayName: user.name,
-    bio: user.profile?.bio ?? '',
-    location: user.profile?.location ?? '',
-  }
+    bio: user.profile?.bio ?? "",
+    location: user.profile?.location ?? "",
+  };
 }
 
 interface ProfileHeaderProps {
-  user: User
-  stats?: { clicks: number; live: number }
-  onShare: () => void
+  user: User;
+  stats?: { clicks: number; live: number };
+  onShare: () => void;
 }
 
 export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
-  const header = useRef<HTMLDivElement>(null)
-  const update = useUpdateProfile()
-  const upload = useUpdateProfileAvatar()
-  const fileInput = useRef<HTMLInputElement>(null)
-  const nameInput = useRef<HTMLInputElement>(null)
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(() => profileFields(user))
-  const avatar = avatarPreview ?? user.profile?.avatarUrl
-  const { username, bio, location } = user.profile ?? {}
+  const header = useRef<HTMLDivElement>(null);
+  const update = useUpdateProfile();
+  const upload = useUpdateProfileAvatar();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(() => profileFields(user));
+  const avatar = avatarPreview ?? user.profile?.avatarUrl;
+  const { username, bio, location } = user.profile ?? {};
 
   // Reuse the short-screen scroll behaviour when a tall header would crowd out the links.
   useLayoutEffect(() => {
-    const node = header.current
-    const column = node?.parentElement
-    if (!node || !column) return
+    const node = header.current;
+    const column = node?.parentElement;
+    if (!node || !column) return;
     const measure = () => {
-      node.toggleAttribute('data-tall', column.clientHeight - node.offsetHeight < 270)
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    observer.observe(column)
-    measure()
-    return () => observer.disconnect()
-  }, [])
+      node.toggleAttribute(
+        "data-tall",
+        column.clientHeight - node.offsetHeight < 270,
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    observer.observe(column);
+    measure();
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(
     () => () => {
-      if (avatarPreview) URL.revokeObjectURL(avatarPreview)
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
     },
     [avatarPreview],
-  )
+  );
 
   function changeAvatar(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file')
-      return
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size must be less than 5MB')
-      return
+      toast.error("Image size must be less than 5MB");
+      return;
     }
-    setAvatarPreview(URL.createObjectURL(file))
+    setAvatarPreview(URL.createObjectURL(file));
     upload.mutate(file, {
-      onSuccess: () => toast.success('Avatar updated'),
-      onError: (error) => toast.error('Could not update avatar', { description: getApiErrorMessage(error) }),
+      onSuccess: () => toast.success("Avatar updated"),
+      onError: (error) =>
+        toast.error("Could not update avatar", {
+          description: getApiErrorMessage(error),
+        }),
       onSettled: () => setAvatarPreview(null),
-    })
+    });
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!draft.displayName.trim() || update.isPending) return
-    const saved = profileFields(user)
-    const changes: Partial<typeof draft> = {}
-    for (const key of ['displayName', 'bio', 'location'] as const) {
-      if (draft[key] !== saved[key] && draft[key].trim() !== saved[key]) changes[key] = draft[key].trim()
+    event.preventDefault();
+    if (!draft.displayName.trim() || update.isPending) return;
+    const saved = profileFields(user);
+    const changes: Partial<typeof draft> = {};
+    for (const key of ["displayName", "bio", "location"] as const) {
+      if (draft[key] !== saved[key] && draft[key].trim() !== saved[key])
+        changes[key] = draft[key].trim();
     }
     if (!Object.keys(changes).length) {
-      setEditing(false)
-      return
+      setEditing(false);
+      return;
     }
     update.mutate(changes, {
       onSuccess: () => {
-        setEditing(false)
-        toast.success('Profile updated')
+        setEditing(false);
+        toast.success("Profile updated");
       },
-      onError: (error) => toast.error('Could not update profile', { description: getApiErrorMessage(error) }),
-    })
+      onError: (error) =>
+        toast.error("Could not update profile", {
+          description: getApiErrorMessage(error),
+        }),
+    });
   }
 
-  const nameStyle = { '--name-length': Math.max(7, Array.from(user.name).length) } as CSSProperties
+  const nameStyle = {
+    "--name-length": Math.max(7, Array.from(user.name).length),
+  } as CSSProperties;
   return (
     <div className="ab-overlap" ref={header}>
       <div className="ov-band" aria-hidden="true" />
@@ -106,7 +136,13 @@ export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
         {(username || user.isVerified) && (
           <span className="ov-handle">
             {username && `/${username}`}
-            {user.isVerified && <BadgeCheck role="img" aria-label="Verified" className="ov-verified" />}
+            {user.isVerified && (
+              <BadgeCheck
+                role="img"
+                aria-label="Verified"
+                className="ov-verified"
+              />
+            )}
           </span>
         )}
       </div>
@@ -120,9 +156,13 @@ export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
             disabled={upload.isPending || update.isPending}
             onChange={changeAvatar}
           />
-          {avatar ? <img src={avatar} alt={user.name} /> : <UserIcon aria-hidden="true" />}
+          {avatar ? (
+            <img src={avatar} alt={user.name} />
+          ) : (
+            <UserIcon aria-hidden="true" />
+          )}
         </label>
-        <button
+        {/* <button
           type="button"
           className="ov-camera"
           aria-label="Change photo"
@@ -132,41 +172,47 @@ export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
           onClick={() => fileInput.current?.click()}
         >
           <Camera aria-hidden="true" />
-        </button>
+        </button> */}
       </div>
-      <p className={bio ? 'ov-bio' : 'ov-bio ov-placeholder'}>{bio || 'Add a short bio'}</p>
+      <p className={bio ? "ov-bio" : "ov-bio ov-placeholder"}>
+        {bio || "Add a short bio"}
+      </p>
       <div className="ov-chips">
         <button
           type="button"
           className="ov-location"
-          title={location || 'Add location'}
+          title={location || "Add location"}
           disabled={upload.isPending}
           onClick={() => {
-            setDraft(profileFields(user))
-            setEditing(true)
+            setDraft(profileFields(user));
+            setEditing(true);
           }}
         >
           <MapPin aria-hidden="true" />
-          <span>{location || 'Add location'}</span>
+          <span>{location || "Add location"}</span>
         </button>
-        {stats && (
+        {/* {stats && (
           <>
             <span className="ov-stat">
-              <strong>{stats.clicks.toLocaleString()}</strong> {stats.clicks === 1 ? 'click' : 'clicks'}
+              <strong>{stats.clicks.toLocaleString()}</strong>{" "}
+              {stats.clicks === 1 ? "click" : "clicks"}
             </span>
             <span className="ov-stat">
-              <strong>{stats.live.toLocaleString()}</strong>{' '}
-              <span className="ov-links-word">{stats.live === 1 ? 'link' : 'links'} </span>live
+              <strong>{stats.live.toLocaleString()}</strong>{" "}
+              <span className="ov-links-word">
+                {stats.live === 1 ? "link" : "links"}{" "}
+              </span>
+              live
             </span>
           </>
-        )}
+        )} */}
       </div>
       <Dialog.Root
         open={editing}
         onOpenChange={(open) => {
-          if (update.isPending) return
-          if (open) setDraft(profileFields(user))
-          setEditing(open)
+          if (update.isPending) return;
+          if (open) setDraft(profileFields(user));
+          setEditing(open);
         }}
       >
         <div className="ov-actions">
@@ -180,7 +226,11 @@ export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
           >
             <Share aria-hidden="true" />
           </button> */}
-          <Dialog.Trigger disabled={upload.isPending} aria-label="Edit profile" title="Edit profile">
+          <Dialog.Trigger
+            disabled={upload.isPending}
+            aria-label="Edit profile"
+            title="Edit profile"
+          >
             <Pencil aria-hidden="true" />
             <span>Edit profile</span>
           </Dialog.Trigger>
@@ -202,7 +252,9 @@ export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
                   maxLength={100}
                   required
                   value={draft.displayName}
-                  onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, displayName: e.target.value })
+                  }
                 />
               </label>
               <label>
@@ -224,12 +276,12 @@ export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
                 type="submit"
                 disabled={update.isPending || !draft.displayName.trim()}
               >
-                {update.isPending ? 'Saving…' : 'Save changes'}
+                {update.isPending ? "Saving…" : "Save changes"}
               </button>
             </form>
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
     </div>
-  )
+  );
 }

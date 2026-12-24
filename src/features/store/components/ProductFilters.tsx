@@ -1,28 +1,9 @@
 import { useState } from "react";
-import { LayoutGrid, List, SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, List } from "lucide-react";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-} from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/lib/utils";
 
-import {
-  activeFilterCount,
-  emptyFilters,
-  sortLabels,
-  type CatalogFilters,
-  type ColorFacet,
-  type SortKey,
-} from "../lib/catalog-filters";
+import { type CatalogFilters, type ColorFacet } from "../lib/catalog-filters";
 
 const heading =
   "mb-3 text-xs font-bold tracking-[0.08em] text-[#1a0800] uppercase dark:text-[#F5EEE4]";
@@ -42,10 +23,12 @@ const toNumber = (v: string) => {
   return v.trim() && Number.isFinite(n) ? n : null;
 };
 
-const isSortKey = (value: string | null): value is SortKey =>
-  value !== null && Object.prototype.hasOwnProperty.call(sortLabels, value);
-
-function FilterPanel({ filters, onChange, typeCounts, colors }: PanelProps) {
+export function FilterPanel({
+  filters,
+  onChange,
+  typeCounts,
+  colors,
+}: PanelProps) {
   const [min, setMin] = useState(filters.minPrice?.toString() ?? "");
   const [max, setMax] = useState(filters.maxPrice?.toString() ?? "");
   const set = (patch: Partial<CatalogFilters>) =>
@@ -184,143 +167,6 @@ function FilterPanel({ filters, onChange, typeCounts, colors }: PanelProps) {
           </div>
         </fieldset>
       )}
-    </div>
-  );
-}
-
-function ResetButton({ onReset }: { onReset: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onReset}
-      className="py-1 text-sm font-medium text-[#8A5A00] underline underline-offset-2 hover:text-[#1a0800] dark:text-[#FED45C] dark:hover:text-[#F5EEE4]"
-    >
-      Reset all
-    </button>
-  );
-}
-
-/** Desktop sidebar. `key` it on the filters reset so the price boxes clear. */
-export function FilterSidebar(props: PanelProps & { resetKey: number }) {
-  return (
-    <aside aria-label="Filters" className="w-60 shrink-0">
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold text-[#1a0800] dark:text-[#F5EEE4]">
-          Filters
-        </h2>
-        {activeFilterCount(props.filters) > 0 && (
-          <ResetButton onReset={() => props.onChange(emptyFilters)} />
-        )}
-      </div>
-      <FilterPanel key={props.resetKey} {...props} />
-    </aside>
-  );
-}
-
-/** Phones and tablets: the same filters in a sheet from the bottom. */
-export function FilterDrawer({
-  resultCount,
-  resetKey,
-  className,
-  ...props
-}: PanelProps & { resultCount: number; resetKey: number; className?: string }) {
-  const [open, setOpen] = useState(false);
-  const count = activeFilterCount(props.filters);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(
-          "flex h-11 items-center justify-center gap-2 border border-[#331400]/25 bg-white px-4 text-sm font-semibold text-[#1a0800] dark:border-[#F5EEE4]/25 dark:bg-[#2B2119] dark:text-[#F5EEE4]",
-          className,
-        )}
-      >
-        <SlidersHorizontal className="h-4 w-4" />
-        Filters{count > 0 && ` · ${count}`}
-      </button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[88dvh] gap-0 rounded-none border-[#331400]/10 bg-white p-0 text-[#1a0800] dark:border-[#F5EEE4]/10 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-        >
-          <div className="flex justify-center pt-2" aria-hidden="true">
-            <span className="h-1 w-10 rounded-full bg-[#331400]/20 dark:bg-[#F5EEE4]/25" />
-          </div>
-          <div className="flex items-center justify-between border-b border-[#331400]/10 px-5 py-3 pr-14 dark:border-[#F5EEE4]/10">
-            <SheetTitle className="text-lg font-semibold text-[#1a0800] dark:text-[#F5EEE4]">
-              Filters
-            </SheetTitle>
-            {count > 0 && (
-              <ResetButton onReset={() => props.onChange(emptyFilters)} />
-            )}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
-            <FilterPanel key={resetKey} {...props} />
-          </div>
-          <div className="border-t border-[#331400]/10 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-[#F5EEE4]/10">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="flex h-12 w-full items-center justify-center border-r-[3px] border-b-[3px] border-[#1a0800] bg-[#FED45C] text-[15px] font-semibold text-[#1a0800] dark:border-[#F5EEE4]"
-            >
-              Show {resultCount} {resultCount === 1 ? "product" : "products"}
-            </button>
-          </div>
-        </SheetContent>
-      </Sheet>
-    </>
-  );
-}
-
-export function SortSelect({
-  value,
-  onChange,
-  className,
-}: {
-  value: SortKey;
-  onChange: (value: SortKey) => void;
-  className?: string;
-}) {
-  const updateSort = (next: string | null) => {
-    if (isSortKey(next)) onChange(next);
-  };
-
-  return (
-    <div
-      className={cn(
-        "flex h-11 min-w-0 items-center border border-[#331400]/25 bg-white dark:border-[#F5EEE4]/25 dark:bg-[#2B2119]",
-        className,
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className="pl-3 text-xs whitespace-nowrap text-[#331400]/60 dark:text-[#F5EEE4]/60"
-      >
-        Sort:
-      </span>
-      <Select value={value} onValueChange={updateSort}>
-        <SelectTrigger
-          aria-label="Sort products"
-          className="h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 pr-2 text-sm font-semibold text-[#1a0800] shadow-none focus-visible:ring-0 dark:bg-transparent dark:text-[#F5EEE4]"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent
-          align="end"
-          className="min-w-[220px] border-[#331400]/20 bg-white text-[#1a0800] dark:border-[#F5EEE4]/20 dark:bg-[#2B2119] dark:text-[#F5EEE4]"
-        >
-          {(Object.keys(sortLabels) as SortKey[]).map((key) => (
-            <SelectItem
-              key={key}
-              value={key}
-              className="py-2 text-[#1a0800] data-[highlighted]:bg-[#FED45C] data-[highlighted]:text-[#000] data-[selected]:bg-[#FED45C] data-[selected]:text-[#1a0800] dark:text-[#F5EEE4] dark:data-[highlighted]:bg-[#FED45C] dark:data-[highlighted]:text-[#000] dark:data-[selected]:bg-[#FED45C] dark:data-[selected]:text-[#1a0800]"
-            >
-              {sortLabels[key]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   );
 }

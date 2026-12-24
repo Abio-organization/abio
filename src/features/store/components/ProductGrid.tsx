@@ -9,23 +9,24 @@ export const PAGE_SIZE = 12;
 
 const gridClass = (view: "grid" | "list", wide: boolean) =>
   view === "list"
-    ? "flex flex-col gap-3"
-    : cn(
-        "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3",
-        wide ? "xl:grid-cols-4" : "2xl:grid-cols-4",
-      );
+    ? "list-products"
+    : wide
+      ? "products"
+      : "products compact-grid";
 
 export function ProductGrid({
   products,
   view,
   wide,
   onOpen,
+  onAdded,
 }: {
   products: Product[];
   view: "grid" | "list";
   /** True when the grid has the full page width beside the sidebar. */
   wide: boolean;
   onOpen: (product: Product) => void;
+  onAdded: () => void;
 }) {
   return (
     <ul className={gridClass(view, wide)}>
@@ -33,6 +34,7 @@ export function ProductGrid({
         <li key={product.id} className="min-w-0">
           <ProductCard
             product={product}
+            onAdded={onAdded}
             view={view}
             onClick={() => onOpen(product)}
           />

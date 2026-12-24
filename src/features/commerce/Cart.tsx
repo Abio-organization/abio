@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import "../store/components/storefront.css";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/features/auth/store/auth-store";
@@ -6,9 +7,9 @@ import { useCartStore, itemKey } from "@/features/store/store/cart-store";
 import { useCatalog } from "@/features/store/catalog";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
 import {
+  AlertTriangle,
   ArrowLeft,
-  BadgeCheck,
-  Check,
+  ArrowRight,
   Lock,
   Minus,
   Plus,
@@ -35,167 +36,171 @@ type Line = {
   onRemove: () => void;
 };
 
-const checkoutClass =
-  "block w-full bg-[#FFCF5C] px-5 py-4 mb-6 text-center text-sm font-extrabold text-[#1a0800] shadow-[4px_4px_0_#1a0800] transition-[filter] hover:brightness-95 md:w-[440px] md:shadow-[4px_4px_0_#1a0800] dark:bg-[#FFCF5C] dark:text-[#1a0800]";
+/* Drawer keeps the original storefront.css classes. */
+const checkoutClass = "cta wide yellow";
+const checkoutDisabledClass = "cta wide";
 
-const checkoutDisabledClass =
-  "block w-full cursor-not-allowed bg-[#331400]/45 px-5 py-4 text-center text-sm font-extrabold text-white md:w-[440px]";
+/* Full bag page: Tailwind only.
+   Text colour is forced to #331400 by storefront.css, so muted text uses
+   opacity instead of a lighter text colour. */
+const FOCUS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffad19]";
+const PAGE_CTA = `inline-flex min-h-[56px] w-full items-center justify-center gap-2 border-2 border-[#331400] bg-[#ffd559] px-6 text-base font-extrabold shadow-[4px_4px_0_#331400] transition-[transform,box-shadow] duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#331400] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none ${FOCUS}`;
+const PAGE_CTA_DISABLED =
+  "inline-flex min-h-[56px] w-full cursor-not-allowed items-center justify-center border-2 border-dashed border-[#331400] px-6 text-sm font-bold opacity-50";
+const STEP_BTN = `flex h-11 w-11 items-center justify-center transition-colors hover:bg-[#ffd559] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent motion-reduce:transition-none ${FOCUS}`;
 
-function Stepper({
-  quantity,
-  disabled,
-  onChange,
-  label,
-}: {
-  quantity: number;
-  disabled?: boolean;
-  onChange: (q: number) => void;
-  label: string;
-}) {
-  const btn =
-    "flex h-8 w-8 items-center justify-center transition-colors hover:bg-[#331400]/5 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-white/10";
-  return (
-    <div
-      className="inline-flex h-8 items-center  border border-[#1a0800]/60 text-[#1a0800] dark:border-[#F5EEE4]/50 dark:text-[#F5EEE4]"
-      role="group"
-      aria-label={label}
-    >
-      <button
-        type="button"
-        aria-label="Decrease quantity"
-        disabled={disabled || quantity <= 1}
-        onClick={() => onChange(Math.max(1, quantity - 1))}
-        className={`${btn} rounded-l-full`}
-      >
-        <Minus className="h-3 w-3" />
-      </button>
-      <span className="w-6 text-center text-xs font-semibold tabular-nums">
-        {quantity}
-      </span>
-      <button
-        type="button"
-        aria-label="Increase quantity"
-        disabled={disabled || quantity >= 99}
-        onClick={() => onChange(Math.min(99, quantity + 1))}
-        className={`${btn} rounded-r-full`}
-      >
-        <Plus className="h-3 w-3" />
-      </button>
-    </div>
-  );
-}
+const itemCount = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 
-function CartLines({ lines }: { lines: Line[] }) {
-  return (
-    <div className="bg-[#FAFAFC] shadow-md dark:bg-transparent p-4 ">
-      {/* Desktop table header */}
-      <div className="hidden items-center  justify-between border-b border-[#1a0800] pb-2 text-sm font-semibold tracking-wide text-[#1a0800] uppercase md:flex dark:border-[#F5EEE4]/40 dark:text-[#F5EEE4]">
-        <span>Product</span>
-        <span className="pr-4">Total</span>
-      </div>
-
-      <div className="flex flex-col  gap-3 md:gap-0">
+function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
+  if (!page)
+    return (
+      <div>
         {lines.map((l) => (
-          <article
-            key={l.key}
-            className="relative grid grid-cols-[64px_minmax(0,1fr)] gap-3 bg-white p-3 md:grid-cols-[112px_minmax(0,1fr)_auto] md:gap-6 md:border-b md:border-[#1a0800] md:bg-transparent md:px-4 md:py-4 dark:bg-[#2B2119] md:dark:border-[#F5EEE4]/40 md:dark:bg-transparent"
-          >
-            {/* Image tile — image fills the box, box reduced on all screens */}
-            <div className="flex aspect-square items-center justify-center overflow-hidden bg-[#F5F5F5] md:border md:border-[#331400]/10 md:bg-white dark:bg-[#1C1611] md:dark:border-[#3A2C20] md:dark:bg-[#2B2119]">
-              <img
-                src={l.image}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+          <article key={l.key} className="list-item">
+            <div className="thumb">
+              <img alt="" src={l.image} />
             </div>
-
-            {/* Details */}
-            <div className="flex min-w-0 flex-col">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="truncate text-sm font-bold text-[#1a0800] md:text-lg md:font-semibold dark:text-[#F5EEE4]">
-                    {l.name}
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-[#331400]/60 md:text-sm md:text-[#1a0800] dark:text-[#F5EEE4]/60 md:dark:text-[#F5EEE4]">
-                    Color: {l.color}
-                  </p>
-                  {l.notes?.map((n) => (
-                    <p
-                      key={n}
-                      className="mt-0.5 truncate text-[11px] text-[#331400]/60 md:text-xs dark:text-[#F5EEE4]/60"
-                    >
-                      {n}
-                    </p>
-                  ))}
-                </div>
-                {/* Decorative selected badge (mobile) */}
-                <span
-                  aria-hidden="true"
-                  className="flex h-6 w-6 shrink-0 items-center justify-center bg-[#FED45C] text-[#331400] md:hidden"
-                >
-                  <Check className="h-4 w-4" strokeWidth={3} />
-                </span>
+            <div className="list-text">
+              <div className="between">
+                <strong>{l.name}</strong>
+                <span className="price">{l.total}</span>
               </div>
-
-              {/* Price + controls: stacked on mobile, row on desktop */}
-              <div className="mt-auto flex flex-col gap-2 pt-3 md:mt-4 md:flex-row md:items-end md:justify-start md:pt-0">
-                <p className="text-[16px] font-bold text-[#1a0800] md:hidden dark:text-[#F5EEE4]">
-                  {l.total}
-                </p>
-                {/* Stepper + trash: trash pushed to far right on mobile */}
-                <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-start">
-                  <Stepper
-                    quantity={l.quantity}
-                    disabled={l.busy}
-                    onChange={l.onChange}
-                    label={`Quantity for ${l.name}`}
-                  />
+              <small>{l.color}</small>
+              {l.notes?.map((text, i) => (
+                <small key={i}>{text}</small>
+              ))}
+              <div className="line-actions">
+                <div
+                  className="stepper"
+                  role="group"
+                  aria-label={"Quantity for " + l.name}
+                >
                   <button
-                    type="button"
-                    aria-label={`Remove ${l.name}`}
-                    disabled={l.busy}
-                    onClick={l.onRemove}
-                    className="flex h-8 w-8 items-center justify-center text-[#331400]/60 transition-colors hover:text-[#331400] disabled:cursor-wait disabled:opacity-50 md:hidden dark:text-[#F5EEE4]/60 dark:hover:text-[#F5EEE4]"
+                    className="ico"
+                    aria-label="Decrease quantity"
+                    disabled={l.busy || l.quantity <= 1}
+                    onClick={() => l.onChange(l.quantity - 1)}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Minus className="ic" />
+                  </button>
+                  <span>{l.quantity}</span>
+                  <button
+                    className="ico"
+                    aria-label="Increase quantity"
+                    disabled={l.busy || l.quantity >= 99}
+                    onClick={() => l.onChange(l.quantity + 1)}
+                  >
+                    <Plus className="ic" />
                   </button>
                 </div>
-              </div>
-
-              {l.warning && (
-                <p
-                  role="alert"
-                  className="mt-3 border border-red-300 bg-red-50 p-2 text-xs text-red-700 dark:border-red-200/20 dark:bg-red-950/30 dark:text-red-200"
+                <button
+                  className="ico"
+                  aria-label={"Remove " + l.name}
+                  disabled={l.busy}
+                  onClick={l.onRemove}
                 >
+                  <Trash2 className="ic" />
+                </button>
+              </div>
+              {l.warning && (
+                <p role="alert">
                   Unavailable or insufficient stock. Reduce the quantity or
                   remove this item.
                 </p>
               )}
             </div>
-
-            {/* Desktop price + remove */}
-            <div className="hidden flex-col items-end justify-between md:flex">
-              <p className="text-xl font-bold text-[#1a0800] dark:text-[#F5EEE4]">
-                {l.total}
-              </p>
-              <button
-                type="button"
-                disabled={l.busy}
-                onClick={l.onRemove}
-                className="inline-flex h-10 items-center gap-1.5 bg-[#FED45C]/30 px-6 text-sm font-semibold text-[#331400] transition-colors hover:bg-[#FED45C]/60 disabled:cursor-wait disabled:opacity-50 dark:bg-white/10 dark:text-[#F5EEE4] dark:hover:bg-white/20"
-              >
-                {l.removing ? (
-                  "Saving…"
-                ) : (
-                  <>
-                    <Trash2 className="h-4 w-4" /> Remove
-                  </>
-                )}
-              </button>
-            </div>
           </article>
         ))}
       </div>
+    );
+
+  return (
+    <div className="min-w-0 border-t-2 border-[#331400]">
+      {lines.map((l) => (
+        <article
+          key={l.key}
+          className={`grid grid-cols-[88px_minmax(0,1fr)] gap-4 border-b border-[#dfdfdf] py-5 sm:grid-cols-[128px_minmax(0,1fr)] sm:gap-6 sm:py-6 ${
+            l.warning ? "bg-[#ffd559]/10" : ""
+          }`}
+        >
+          <div className="aspect-square overflow-hidden bg-[#f4f4f4]">
+            <img alt="" src={l.image} className="h-full w-full object-contain" />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <strong className="text-lg font-bold leading-tight tracking-[-0.02em] [overflow-wrap:anywhere] sm:text-xl">
+                {l.name}
+              </strong>
+              <span className="whitespace-nowrap text-lg font-extrabold tracking-[-0.03em] sm:text-xl">
+                {l.total}
+              </span>
+            </div>
+            <small className="text-sm opacity-70">{l.color}</small>
+            {l.notes?.map((text, i) => (
+              <small
+                key={i}
+                className="text-sm opacity-70 [overflow-wrap:anywhere]"
+              >
+                {text}
+              </small>
+            ))}
+
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <div
+                className="inline-flex items-center border-[1.5px] border-[#331400]"
+                role="group"
+                aria-label={"Quantity for " + l.name}
+              >
+                <button
+                  className={STEP_BTN}
+                  aria-label="Decrease quantity"
+                  disabled={l.busy || l.quantity <= 1}
+                  onClick={() => l.onChange(l.quantity - 1)}
+                >
+                  <Minus size={18} />
+                </button>
+                <span className="min-w-[36px] text-center font-bold tabular-nums">
+                  {l.quantity}
+                </span>
+                <button
+                  className={STEP_BTN}
+                  aria-label="Increase quantity"
+                  disabled={l.busy || l.quantity >= 99}
+                  onClick={() => l.onChange(l.quantity + 1)}
+                >
+                  <Plus size={18} />
+                </button>
+              </div>
+              <button
+                className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-2 px-2 text-sm font-semibold decoration-[1.5px] underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+                aria-label={"Remove " + l.name}
+                disabled={l.busy}
+                onClick={l.onRemove}
+              >
+                <Trash2 size={18} />
+                <span className="hidden sm:inline" aria-hidden="true">
+                  {l.removing ? "Removing…" : "Remove"}
+                </span>
+              </button>
+            </div>
+
+            {l.warning && (
+              <p
+                role="alert"
+                className="mt-3 flex items-start gap-2 border-l-4 border-[#331400] bg-[#ffd559]/40 p-3 text-sm font-medium leading-snug"
+              >
+                <AlertTriangle size={18} className="mt-px shrink-0" />
+                <span>
+                  Unavailable or insufficient stock. Reduce the quantity or
+                  remove this item.
+                </span>
+              </p>
+            )}
+          </div>
+        </article>
+      ))}
     </div>
   );
 }
@@ -203,86 +208,113 @@ function CartLines({ lines }: { lines: Line[] }) {
 function CartFooter({
   subtotal,
   note,
-  inStock,
   action,
+  count,
+  page,
 }: {
   subtotal: string;
   note: string;
-  inStock?: boolean;
   action: ReactNode;
+  count?: number;
+  page?: boolean;
 }) {
-  const row =
-    "flex items-baseline justify-between gap-4 border-b border-[#331400]/10 py-4 last:border-b-0 md:border-[#1a0800] md:py- dark:border-[#F5EEE4]/10 md:dark:border-[#F5EEE4]/40";
-  return (
-    <div className="mt-4 bg-[#FAFAFC] p-5 md:mt-8 shadow-2xl md:p-0 dark:bg-[#2B2119] md:dark:bg-transparent">
-      <div className="md:grid md:grid-cols-2 md:items-start md:gap-8 md:px-6">
-        {/* Trust list (desktop) */}
-        <ul className="hidden space-y-3 text-sm text-[#1a0800] md:block dark:text-[#F5EEE4]">
-          <li className="flex items-center gap-2">
-            <BadgeCheck className="h-4 w-4" /> iOS &amp; Android Compatible
-          </li>
-          <li className="flex items-center gap-2">
-            <Lock className="h-4 w-4" /> Secure &amp; Trusted
-          </li>
-          {inStock && (
-            <li className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full bg-green-500" /> In stock,
-              ready to deliver
-            </li>
-          )}
-        </ul>
+  if (!page)
+    return (
+      <div className="bag-totals">
+        <div className="between subtotal">
+          <span>Subtotal</span>
+          <span>{subtotal}</span>
+        </div>
+        <p className="shipping">{note}</p>
+        {action}
+      </div>
+    );
 
-        {/* Totals */}
-        <dl className="flex flex-col text-[#1a0800] dark:text-[#F5EEE4]">
-          <div className={`${row} md:hidden`}>
-            <dt className="text-sm text-[#331400]/60 dark:text-[#F5EEE4]/60">
-              Product price
-            </dt>
-            <dd className="text-lg font-extrabold">{subtotal}</dd>
-          </div>
-          <div className={`${row} md:order-2`}>
-            <dt className="text-sm text-[#331400]/60 md:font-bold md:text-[#1a0800] dark:text-[#F5EEE4]/60 md:dark:text-[#F5EEE4]">
-              Delivery
-            </dt>
-            <dd className="text-right text-sm font-semibold md:font-bold">
-              Free in Lagos · ₦5,000 elsewhere
-            </dd>
-          </div>
-          <div className={`${row} md:order-1`}>
-            <dt className="text-sm md:text-lg md:uppercase">Subtotal</dt>
-            <dd className="text-xl font-bold md:text-xl">{subtotal}</dd>
-          </div>
-        </dl>
+  return (
+    <aside
+      aria-label="Order summary"
+      className="flex flex-col gap-4 bg-[#f4f4f4] p-6 sm:p-7 lg:sticky lg:top-6"
+    >
+      <h2 className="text-xs font-extrabold uppercase tracking-[0.1em]">
+        Order summary
+      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#dfdfdf] pb-4">
+        <span className="text-base">
+          Subtotal
+          {count ? (
+            <span className="opacity-70"> ({itemCount(count)})</span>
+          ) : null}
+        </span>
+        <span className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">
+          {subtotal}
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span>Delivery</span>
+        <span className="opacity-70">At checkout</span>
+      </div>
+      <p className="text-sm leading-relaxed opacity-70">{note}</p>
+
+      {/* Desktop: sits in the panel. Mobile: pinned to the bottom of the screen.
+          Set --bag-bar-offset to your bottom nav height if one overlaps it. */}
+      <div className="fixed inset-x-0 bottom-[var(--bag-bar-offset,0px)] z-40 flex flex-col gap-2 border-t-2 border-[#331400] bg-white px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
+        <div className="flex items-baseline justify-between text-sm font-bold md:hidden">
+          <span>Subtotal{count ? ` · ${itemCount(count)}` : ""}</span>
+          <span className="text-lg font-black">{subtotal}</span>
+        </div>
+        {action}
       </div>
 
-      <p className="mt-5 text-center text-xs text-[#331400]/60 md:mt-10 md:text-sm md:text-[#1a0800] dark:text-[#F5EEE4]/60 md:dark:text-[#F5EEE4]">
-        {note}
+      <p className="hidden items-center justify-center gap-2 text-xs font-semibold opacity-70 md:flex">
+        <Lock size={14} />
+        Secure checkout
       </p>
-      <div className="mt-3 flex justify-center">{action}</div>
+    </aside>
+  );
+}
+
+function EmptyCart({ text, page }: { text?: string; page?: boolean }) {
+  if (!page)
+    return (
+      <div className="empty">
+        <ShoppingBag className="ic" />
+        <h2>Your bag is empty</h2>
+        {text && <p className="muted">{text}</p>}
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col items-center gap-3 border-2 border-dashed border-[#dfdfdf] px-6 py-16 text-center">
+      <ShoppingBag size={44} strokeWidth={1.6} />
+      <h2 className="text-2xl font-black tracking-[-0.04em]">
+        Your bag is empty
+      </h2>
+      {text && <p className="text-sm opacity-70">{text}</p>}
     </div>
   );
 }
 
-function EmptyCart({ text }: { text?: string }) {
+export function CartContents({
+  onContinue,
+  page,
+}: {
+  onContinue?: () => void;
+  page?: boolean;
+}) {
+  const authenticated = useAuthStore((s) => s.isAuthenticated);
   return (
-    <div className="bg-white py-10 text-center dark:bg-[#2B2119]">
-      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center bg-[#331400]/5 dark:bg-white/5">
-        <ShoppingBag className="h-9 w-9 text-[#331400]/35 dark:text-[#F5EEE4]/35" />
-      </div>
-      <h2 className="text-xl font-bold text-[#1a0800] dark:text-[#F5EEE4]">
-        Your cart is empty
-      </h2>
-      {text && (
-        <p className="mt-2 text-sm text-[#331400]/55 dark:text-[#F5EEE4]/55">
-          {text}
-        </p>
+    <div className={page ? "" : "bag-view"}>
+      {authenticated ? <AccountCart page={page} /> : <GuestCart page={page} />}
+      {onContinue && (
+        <div className="between bag-links">
+          <button className="link" onClick={onContinue}>
+            Keep shopping
+          </button>
+          <Link className="link" to="/store/cart">
+            View full bag
+          </Link>
+        </div>
       )}
-      <Link
-        to="/store"
-        className="mt-5 inline-flex items-center gap-2 bg-[#331400] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1a0800]"
-      >
-        <ArrowLeft className="h-4 w-4" /> Continue shopping
-      </Link>
     </div>
   );
 }
@@ -291,23 +323,50 @@ export function Cart() {
   const authenticated = useAuthStore((s) => s.isAuthenticated);
   return (
     <CommerceLayout>
-      <div className="mb-6 flex items-center justify-between gap-4 border-b border-[#331400]/10 pb-4 dark:border-[#F5EEE4]/10">
-        <h1 className="text-2xl font-semibold text-[#1a0800] dark:text-[#F5EEE4]">
-          Cart
+      <div className="mx-auto min-h-[75dvh] w-full max-w-[1240px] pb-36 pt-2 text-[#331400] md:pb-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Link
+            className={`inline-flex min-h-[44px] items-center gap-2 font-semibold underline decoration-[1.5px] underline-offset-[5px] hover:decoration-[2.5px] ${FOCUS}`}
+            to={authenticated ? "/dashboard/store" : "/store"}
+          >
+            <ArrowLeft size={18} />
+            Continue shopping
+          </Link>
+          <ol
+            className="flex items-center gap-1.5 text-sm font-bold"
+            aria-label="Checkout steps"
+          >
+            {["Bag", "Delivery", "Payment"].map((name, i) => (
+              <li
+                key={name}
+                aria-current={i === 0 ? "step" : undefined}
+                className={`flex items-center gap-2 px-3 py-1.5 ${
+                  i === 0 ? "bg-[#ffd559]" : "hidden opacity-50 sm:flex"
+                }`}
+              >
+                <span className="flex h-6 w-6 items-center justify-center border-[1.5px] border-[#331400] text-xs">
+                  {i + 1}
+                </span>
+                {name}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <h1 className="mb-8 mt-6 text-[clamp(30px,2vw,128px)] font-black uppercase leading-[0.85] tracking-[-0.06em] sm:mb-10">
+          Your bag
         </h1>
-        <Link
-          to="/store"
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#331400]/65 transition-colors hover:text-[#331400] dark:text-[#F5EEE4]/65 dark:hover:text-[#F5EEE4]"
-        >
-          <ArrowLeft className="h-4 w-4" /> Continue shopping
-        </Link>
+
+        <CartContents page />
       </div>
-      {authenticated ? <AccountCart /> : <GuestCart />}
     </CommerceLayout>
   );
 }
 
-function GuestCart() {
+const PAGE_LAYOUT =
+  "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:gap-12";
+
+function GuestCart({ page }: { page?: boolean }) {
   const catalog = useCatalog();
   const { items, removeItem, setQuantity } = useCartStore();
   if (catalog.isPending) return <Loading />;
@@ -325,9 +384,10 @@ function GuestCart() {
     return { i, p, v, unit };
   });
   const subtotal = lines.reduce((sum, l) => sum + l.unit * l.i.quantity, 0);
+  const count = items.reduce((sum, i) => sum + i.quantity, 0);
 
   if (!items.length)
-    return <EmptyCart text="Choose a product to get started." />;
+    return <EmptyCart page={page} text="Choose a product to get started." />;
 
   const viewLines: Line[] = lines.map(({ i, p, v, unit }) => ({
     key: itemKey(i),
@@ -342,14 +402,17 @@ function GuestCart() {
   }));
 
   return (
-    <section>
-      <CartLines lines={viewLines} />
+    <section className={page ? PAGE_LAYOUT : undefined}>
+      <CartLines lines={viewLines} page={page} />
       <CartFooter
+        page={page}
         subtotal={money(subtotal)}
+        count={count}
         note={`${DELIVERY_SUMMARY}. Prices and stock are checked after sign-in.`}
         action={
-          <Link to="/checkout" className={checkoutClass}>
+          <Link to="/checkout" className={page ? PAGE_CTA : checkoutClass}>
             Sign in to checkout
+            {page && <ArrowRight size={18} />}
           </Link>
         }
       />
@@ -357,13 +420,17 @@ function GuestCart() {
   );
 }
 
-function AccountCart() {
+function AccountCart({ page }: { page?: boolean }) {
   const query = useServerCart();
   const cache = useQueryClient();
   const catalog = useCatalog();
   const drafts = useCartStore((s) => s.items);
   const removeDraft = useCartStore((s) => s.removeItem);
   const userId = useAuthStore((s) => s.user?.id);
+  useEffect(() => {
+    if (query.data)
+      cache.setQueryData(["commerce", "cart-count", userId], query.data);
+  }, [query.data, userId, cache]);
   const mutation = useMutation({
     mutationFn: async ({ id, quantity }: { id: string; quantity?: number }) =>
       quantity === undefined
@@ -413,6 +480,7 @@ function AccountCart() {
       (i.product.type === "standard" &&
         (!i.variant?.active || i.quantity > i.variant.stockQty)),
   );
+  const count = cart.items.reduce((sum, i) => sum + i.quantity, 0);
 
   const viewLines: Line[] = cart.items.map((i) => ({
     key: i.id,
@@ -446,28 +514,36 @@ function AccountCart() {
         />
       )}
       {!cart.items.length ? (
-        <EmptyCart />
+        <EmptyCart page={page} />
       ) : (
-        <>
-          <CartLines lines={viewLines} />
+        <div className={page ? PAGE_LAYOUT : undefined}>
+          <CartLines lines={viewLines} page={page} />
           <CartFooter
+            page={page}
             subtotal={money(cart.subtotalKobo)}
+            count={count}
             note={DELIVERY_SUMMARY}
-            inStock={!blocked}
             action={
               !blocked && !mutation.isPending && !query.isFetching ? (
-                <Link to="/checkout" className={checkoutClass}>
+                <Link
+                  to="/checkout"
+                  className={page ? PAGE_CTA : checkoutClass}
+                >
                   <span className="md:hidden">Proceed to Checkout</span>
                   <span className="hidden md:inline">Checkout</span>
+                  {page && <ArrowRight size={18} />}
                 </Link>
               ) : (
-                <button className={checkoutDisabledClass} disabled>
+                <button
+                  className={page ? PAGE_CTA_DISABLED : checkoutDisabledClass}
+                  disabled
+                >
                   Update your cart to continue
                 </button>
               )
             }
           />
-        </>
+        </div>
       )}
     </section>
   );

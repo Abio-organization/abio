@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, RefreshCw, Share2, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  Copy,
+  Moon,
+  RefreshCw,
+  Settings as SettingsIcon,
+  Share2,
+  Sun,
+  X,
+} from "lucide-react";
 
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { useGetAllLinks } from "@/features/links";
 import { LINK_PLATFORM_OPTIONS } from "@/features/links/platforms";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
+import { useTheme } from "@/shared/hooks/use-theme";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import {
   Dialog,
@@ -391,6 +401,7 @@ function LinkTable({
 
 export function AnalyticsPage() {
   const user = useAuthStore((s) => s.user);
+  const { theme, toggleTheme } = useTheme();
   const [range, setRange] = useState<ViewRange>("7d");
   const [metric, setMetric] = useState<Metric>("clicks");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -505,9 +516,40 @@ export function AnalyticsPage() {
   return (
     <div className="ab-analytics font-sans">
       <style>{analyticsStyles}</style>
-      <div className="mx-auto max-w-[1280px]">
+      <div className="mx-auto w-full max-w-[1420px]">
         <header className="ab-analytics-header flex flex-col gap-5 pb-7 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
-          <h1 className="text-[22px] leading-[1.12] font-bold tracking-[-.05em]">Analytics</h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-[22px] leading-[1.12] font-bold tracking-[-.05em]">Analytics</h1>
+            <div className="flex shrink-0 items-center gap-2 md:hidden">
+              <Link
+                to="/dashboard/settings"
+                search={{ section: "account" }}
+                aria-label="Settings"
+                title="Settings"
+                className="grid size-10 place-items-center border border-[var(--control)] hover:bg-[var(--line)]"
+              >
+                <SettingsIcon size={19} aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                aria-label={
+                  theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+                }
+                title={
+                  theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+                }
+                aria-pressed={theme === "dark"}
+                onClick={toggleTheme}
+                className="grid size-10 place-items-center border border-[var(--control)] hover:bg-[var(--line)]"
+              >
+                {theme === "dark" ? (
+                  <Sun size={19} aria-hidden="true" />
+                ) : (
+                  <Moon size={19} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
           <div className="flex items-center gap-3">
             <div
               role="group"
@@ -592,7 +634,7 @@ export function AnalyticsPage() {
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="grid size-[52px] shrink-0 place-items-center bg-black text-xl font-bold text-white"
+                    className="grid size-[52px] shrink-0 place-items-center bg-[#FED45C] text-xl font-bold text-[#331400]"
                   >
                     {displayName.slice(0, 1).toUpperCase()}
                   </span>
@@ -758,9 +800,9 @@ const analyticsStyles = `
     --giant: 140px;
     --gap: 6px;
     --bottom: calc(104px + env(safe-area-inset-bottom));
-    margin: -1rem -1rem calc(-1 * var(--bottom));
+    margin: -1rem 0 calc(-1 * var(--bottom));
     min-height: calc(100% + 1rem + var(--bottom));
-    padding: 24px 16px calc(24px + var(--bottom));
+    padding: 24px 0 calc(24px + var(--bottom));
     scroll-padding-bottom: var(--bottom);
   }
   :is(.ab-analytics,.ab-analytics-dialog) button { cursor:pointer; border-radius: 0; }
@@ -775,7 +817,7 @@ const analyticsStyles = `
   }
   .ab-analytics-menu [data-slot=select-item] span { color:var(--ink); }
   .ab-ranges button { min-height:44px; margin-block:-1px; padding-inline:8px; white-space:nowrap; }
-  .ab-ranges button[aria-pressed=true],.ab-analytics .ab-solid {background:var(--ink);color:var(--paper)}
+  .ab-ranges button[aria-pressed=true],.ab-analytics .ab-solid {background:#FED45C;color:#331400}
   .ab-analytics .ab-ranges button:focus-visible { position:relative; z-index:1; }
   .ab-analytics .ab-ranges button:not([aria-pressed=true]):hover { background:var(--panel); }
   .ab-overview-grid, .ab-analytics-bottom { grid-template-columns:minmax(0,1fr); gap:36px; }
@@ -792,8 +834,9 @@ const analyticsStyles = `
   }
   .ab-block {
     flex:none; display:flex; align-items:flex-end; width:min(100%,44px);
-    background:var(--ink); animation:ab-views-fall 420ms cubic-bezier(.34,1.4,.64,1) both;
+    background:#331400; animation:ab-views-fall 420ms cubic-bezier(.34,1.4,.64,1) both;
   }
+  .dark .ab-analytics .ab-block { background:#fff; }
   .ab-axis { display:block; margin-top:10px; min-height:20px; font-size:14px; line-height:20px; color:var(--muted-text); }
   .ab-column[aria-pressed=true] .ab-axis { color:var(--ink); font-weight:700; }
   .ab-column:hover .ab-stack,.ab-column[aria-pressed=true] .ab-stack { border-color:var(--ink); }
@@ -816,7 +859,10 @@ const analyticsStyles = `
   .ab-share a {display:block;line-height:22px;padding-bottom:22px;margin-bottom:-22px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;}
   .ab-share a:focus-visible {outline-offset:-2px;}
   @media(min-width:48rem) {
-    .ab-analytics { --bottom: 2rem; margin:-2rem; min-height:calc(100% + 4rem); padding-block:32px; }
+    .ab-analytics {
+      --bottom: 2rem; margin:-2rem 0; min-height:calc(100% + 4rem);
+      padding-block:32px; padding-inline:0;
+    }
   }
   @media(min-width:600px) and (max-width:899px), (min-width:1120px) {
     .ab-link-row {grid-template-columns:minmax(0,1fr) minmax(100px,38%) minmax(60px,auto);gap:clamp(16px,2vw,32px);}
@@ -825,7 +871,7 @@ const analyticsStyles = `
   @media(min-width:900px) {
     .ab-analytics {
       --giant:clamp(170px,19vw,270px); --gap:clamp(10px,1.4vw,22px);
-      padding:40px 44px 52px;
+      padding:40px 0 52px;
     }
     .ab-ranges button {padding-inline:20px;}
     .ab-overview-grid {
@@ -851,5 +897,23 @@ const analyticsStyles = `
     :is(.ab-analytics,.ab-analytics-dialog,.ab-analytics-menu) * {
       animation:none!important;transition:none!important;
     }
+  }
+  :is(.ab-analytics,.ab-analytics-menu,.ab-analytics-dialog),
+  :is(.ab-analytics,.ab-analytics-menu,.ab-analytics-dialog) * {
+    color:#331400!important;
+  }
+  :is(.ab-analytics,.ab-analytics-menu,.ab-analytics-dialog) ::placeholder {
+    color:#331400!important;
+  }
+  .dark :is(.ab-analytics,.ab-analytics-menu,.ab-analytics-dialog),
+  .dark :is(.ab-analytics,.ab-analytics-menu,.ab-analytics-dialog) * {
+    color:#F5EEE4!important;
+  }
+  .dark .ab-analytics .ab-ranges button[aria-pressed=true],
+  .dark .ab-analytics .ab-solid {
+    color:#111113!important;
+  }
+  .dark :is(.ab-analytics,.ab-analytics-menu,.ab-analytics-dialog) ::placeholder {
+    color:#F5EEE4!important;
   }
 `;

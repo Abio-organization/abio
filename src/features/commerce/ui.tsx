@@ -2,17 +2,18 @@ import { DashboardLayout } from "@/features/dashboard/components/DashboardLayout
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import "../store/components/storefront.css";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { money, type Order } from "./api";
 export function CommerceLayout({
   children,
-  back = "/store",
+  back,
   backLabel = "Continue shopping",
   productDetail = false,
   hideBrandHeader = false,
 }: {
   children: ReactNode;
-  back?: string;
+  back?: "/store" | "/store/cart" | "/dashboard/store" | "/orders";
   backLabel?: string;
   productDetail?: boolean;
   hideBrandHeader?: boolean;
@@ -26,20 +27,26 @@ export function CommerceLayout({
           : "min-h-screen"
       }`}
     >
-      {!hideBrandHeader && (
-        <header className="mx-auto flex w-full max-w-8xl shrink-0 items-center px-4 py-4 sm:px-6 md:hidden">
+      {!authenticated && !hideBrandHeader && (
+        <header className="mx-auto flex w-full max-w-8xl shrink-0 items-center px-4 py-4 sm:px-6">
           <Link to="/">
             <img src="/icons/A.bio.svg" alt="Abio" width={38} height={38} />
           </Link>
         </header>
       )}
       <main
-        className={`mx-auto w-full max-w-8xl px-4 sm:px-6 ${
+        className={`ab-commerce mx-auto w-full max-w-8xl px-4 sm:px-6 ${
           productDetail
             ? "flex min-h-0 max-w-none flex-1 flex-col overflow-hidden px-0 pt-2 pb-0"
             : "pb-12"
         }`}
       >
+        {back && (
+          <Link to={back} className="commerce-back">
+            <ArrowLeft size={17} />
+            {backLabel}
+          </Link>
+        )}
         {children}
       </main>
     </div>
@@ -93,7 +100,7 @@ export function OrderSummary({
   deliveryPending?: boolean;
 }) {
   return (
-    <aside className="border border-[#331400]/10 bg-white p-5 dark:border-[#3A2C20] dark:bg-[#2B2119] sm:p-6">
+    <aside className="shop-summary border border-[#331400]/10 bg-white p-5 dark:border-[#3A2C20] dark:bg-[#2B2119] sm:p-6">
       <h2 className="mb-4 text-base font-bold text-[#1a0800] dark:text-[#F5EEE4]">
         Your order{" "}
         <span>({order.items.reduce((n, i) => n + i.quantity, 0)})</span>

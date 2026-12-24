@@ -12,7 +12,12 @@ import {
   type PointerEvent,
 } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, Redo2, Undo2, UserRound } from "lucide-react";
+import {
+  ChevronLeft,
+  Redo2,
+  Undo2,
+  UserRound,
+} from "lucide-react";
 import { useGetAllLinks } from "@/features/links/hooks/use-links";
 import { useCurrentUser } from "@/features/auth/hooks/use-auth";
 import { PhoneDisplay } from "@/shared/components/PhoneDisplay";

@@ -4,13 +4,10 @@ import {
   ArrowUpRight,
   ChevronRight,
   X,
-  Bell,
-  CreditCard,
   LogOut,
   MoreHorizontal,
   Search,
   Settings as SettingsIcon,
-  UserRound,
 } from "lucide-react";
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -167,34 +164,6 @@ function AccountMenu({
           </div>
 
           <nav aria-label="Account menu" className="py-1">
-            <Link
-              to="/dashboard"
-              onClick={close}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[#331400]/5 dark:hover:bg-white/5"
-            >
-              <UserRound className="h-4 w-4" />
-              Profile
-            </Link>
-
-            <Link
-              to="/dashboard/settings"
-              search={{ section: "notifications" }}
-              onClick={close}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[#331400]/5 dark:hover:bg-white/5"
-            >
-              <Bell className="h-4 w-4" />
-              Notifications
-            </Link>
-
-            <Link
-              to="/orders"
-              onClick={close}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[#331400]/5 dark:hover:bg-white/5"
-            >
-              <CreditCard className="h-4 w-4" />
-              Purchase
-            </Link>
-
             <Link
               to="/dashboard/settings"
               search={{ section: "account" }}

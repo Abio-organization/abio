@@ -49,6 +49,17 @@ function CheckoutForm() {
   const [city, setCity] = useState<string>(stored.city ?? "");
   const [address, setAddress] = useState<string>(stored.address ?? "");
   const [notes, setNotes] = useState<string>(stored.notes ?? "");
+  const [review, setReview] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const changeStep = (next: boolean) => {
+    setReview(next);
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      heading.current
+        ?.closest(".shop-checkout")
+        ?.scrollIntoView({ block: "start" });
+    });
+  };
   const [showProblem, setShowProblem] = useState(false);
   const zone = zoneForState(state);
   const saveDraft = () =>
@@ -252,11 +263,11 @@ function CheckoutForm() {
               ? "Enter your full delivery address."
               : "";
   return (
-    <CommerceLayout back="/store/cart" backLabel="Back to cart">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] lg:gap-8">
-        <section className="min-w-0 border border-[#331400]/10 bg-white p-4 dark:border-[#3A2C20] dark:bg-[#2B2119] sm:p-6">
-          <h1 className="text-2xl font-bold text-[#1a0800] dark:text-[#F5EEE4]">
-            Checkout
+    <CommerceLayout back="/store/cart" backLabel="Back to bag">
+      <div className={"shop-checkout" + (review ? " reviewing" : "")}>
+        <section>
+          <h1 tabIndex={-1} ref={heading}>
+            {review ? "Review order" : "Delivery"}
           </h1>
           <form
             noValidate
@@ -267,92 +278,128 @@ function CheckoutForm() {
               setShowProblem(Boolean(formProblem));
               if (formProblem) return;
               saveDraft();
+              if (!review) {
+                changeStep(true);
+                return;
+              }
               mutation.mutate();
             }}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                Full name
-                <input
-                  className="h-10 border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                  required
-                  maxLength={60}
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-              <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                Phone number
-                <input
-                  className="h-10 border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                  required
-                  type="tel"
-                  inputMode="tel"
-                  maxLength={20}
-                  autoComplete="tel"
-                  placeholder="0803 000 0000"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </label>
-            </div>
-            <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-              Email
-              <input className="h-10 border border-[#331400]/20 bg-[#FEF4EA]/50 px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]" value={user.email} readOnly />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                State
-                <Select value={state || null} onValueChange={(value) => setState(String(value ?? ""))}>
-                  <SelectTrigger className="h-10 w-full border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]">
-                    <SelectValue placeholder="Select your state" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NIGERIAN_STATES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s === "Lagos" ? "Lagos (free delivery)" : s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
-              <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-                City / area
-                <input
-                  className="h-10 border border-[#331400]/20 bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                  required
-                  maxLength={60}
-                  autoComplete="address-level2"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                />
-              </label>
-            </div>
-            <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-              Delivery address
-              <textarea
-                className="min-h-20 border border-[#331400]/20 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                required
-                minLength={5}
-                maxLength={200}
-                rows={3}
-                autoComplete="street-address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="House number, street and landmark"
-              />
-            </label>
-            <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#331400]/65 dark:text-[#F5EEE4]/65">
-              Delivery instructions (optional)
-              <textarea
-                className="min-h-16 border border-[#331400]/20 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-[#331400] outline-none focus:border-[#331400] focus:ring-1 focus:ring-[#FED45C] dark:border-[#F5EEE4]/20 dark:bg-[#1C1611] dark:text-[#F5EEE4]"
-                maxLength={80}
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </label>
+            {review ? (
+              <div className="shipping-review">
+                <div>
+                  <strong>Deliver to</strong>
+                  <button
+                    type="button"
+                    disabled={mutation.isPending}
+                    onClick={() => changeStep(false)}
+                  >
+                    Edit delivery
+                  </button>
+                </div>
+                <p>
+                  {name}
+                  <br />
+                  {phone}
+                  <br />
+                  {user.email}
+                </p>
+                <p>
+                  {address}
+                  <br />
+                  {city}, {state}
+                </p>
+                {notes && <p>{notes}</p>}
+                <strong>Payment</strong>
+                <p>
+                  Choose card or bank transfer on the secure Bachs payment page.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label>
+                    Full name
+                    <input
+                      required
+                      maxLength={60}
+                      autoComplete="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Phone number
+                    <input
+                      required
+                      type="tel"
+                      inputMode="tel"
+                      maxLength={20}
+                      autoComplete="tel"
+                      placeholder="0803 000 0000"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Email
+                  <input value={user.email} readOnly />
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label>
+                    State
+                    <Select
+                      value={state || null}
+                      onValueChange={(value) => setState(String(value ?? ""))}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select your state" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {NIGERIAN_STATES.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {s === "Lagos" ? "Lagos (free delivery)" : s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <label>
+                    City / area
+                    <input
+                      required
+                      maxLength={60}
+                      autoComplete="address-level2"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Delivery address
+                  <textarea
+                    required
+                    minLength={5}
+                    maxLength={200}
+                    rows={3}
+                    autoComplete="street-address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="House number, street and landmark"
+                  />
+                </label>
+                <label>
+                  Delivery instructions (optional)
+                  <textarea
+                    maxLength={80}
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </label>
+              </>
+            )}
             {showProblem && formProblem && <ErrorBox message={formProblem} />}
             {blocked && (
               <ErrorBox message="Some items are unavailable. Return to your cart to update them." />
@@ -366,17 +413,18 @@ function CheckoutForm() {
               />
             )}
             <button
+              key={review ? "pay" : "review"}
               type="submit"
-              className="mt-2 w-full bg-[#FFCF5C] px-5 py-4 text-sm font-extrabold text-[#1a0800] shadow-[4px_4px_0_#1a0800] transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45"
-              disabled={
-                blocked || mutation.isPending || query.isFetching
-              }
+              className="checkout-action"
+              disabled={blocked || mutation.isPending || query.isFetching}
             >
               {mutation.isPending
                 ? "Opening secure payment…"
-                : `Pay ${money(estimate.totalAmountKobo)}`}
+                : review
+                  ? `Pay ${money(estimate.totalAmountKobo)}`
+                  : "Review order"}
             </button>
-            <p className="text-center text-[10px] leading-5 text-[#331400]/55 dark:text-[#F5EEE4]/55">
+            <p className="text-center text-sm leading-5 opacity-75">
               Secure payment by Bachs (card or bank transfer). Prices and stock
               are checked again before payment.
             </p>

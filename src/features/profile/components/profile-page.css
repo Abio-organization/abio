@@ -289,9 +289,9 @@
   place-items: center;
   cursor: pointer;
   background: var(--paper);
-  border: 6px solid var(--paper);
+  border: 1px solid var(--paper);
   border-radius: 50%;
-  outline: 3px solid var(--black);
+  outline: 2px solid var(--black);
   /* box-shadow: var(--photo-shadow) var(--photo-shadow)  var(--black); */
   overflow: hidden;
 }
@@ -345,11 +345,12 @@
   position: absolute;
   right: 3%;
   bottom: 3%;
+  box-shadow: none;
   background: var(--black);
   color: var(--paper);
-  border-color: var(--paper);
-  width: 52px;
-  height: 52px;
+  /* border-color: var(--paper); */
+  width: 42px;
+  height: 42px;
 }
 .ab-overlap .ov-chips {
   display: flex;
@@ -375,14 +376,15 @@
   display: block;
   align-content: center;
   background: var(--gold);
-  border-width: 2px;
+  border-width: 0px;
 }
 .ab-overlap .ov-stat strong {
   font-weight: 800;
 }
 .ab-my-page .ab-overlap .ov-location {
   --lift: 0;
-  border-width: 2px;
+  border-width: 0px;
+   box-shadow: 2px 2px;
   gap: 5px;
   text-align: left;
 }
@@ -1353,7 +1355,7 @@
 }
 /* My Abio — compact Overlap header */
 .ab-my-page .ab-overlap {
-  --photo-size: clamp(112px, 19cqw, 144px);
+  --photo-size: clamp(90px, 15cqw, 116px);
   --photo-left: clamp(18px, 4cqw, 36px);
   --photo-shadow: 6px;
   --copy-left: calc(var(--photo-left) + var(--photo-size) + clamp(22px, 4cqw, 34px));
@@ -1364,11 +1366,11 @@
   --lift: 3px;
 }
 .ab-overlap .ov-band {
-  min-height: 180px;
+  min-height: 90px;
 }
 .ab-overlap .ov-identity {
   gap: 10px;
-  padding-block: 12px 10px;
+  padding-block: 8px 4px;
 }
 .ab-overlap .ov-identity h2 {
   font-size: clamp(1.5rem, 118cqw / var(--name-length), var(--name-max));
@@ -1378,16 +1380,16 @@
   font-size: var(--text-sm, .875rem);
 }
 .ab-overlap .ov-bio {
-  margin-bottom: 18px;
+  margin-bottom: 10px;
 }
 .ab-overlap .ov-portrait {
   border-width: 4px;
 }
 .ab-my-page .ab-overlap .ov-camera {
-  width: 44px;
-  height: 44px;
-  right: -3px;
-  bottom: -3px;
+  width: 32px;
+  height: 32px;
+  right: -1px;
+  bottom: -1px;
 }
 .ab-overlap .ov-actions {
   gap: 10px;
@@ -1398,7 +1400,7 @@
 }
 .ab-overlap .ov-chips {
   gap: 10px;
-  padding-block: 14px 6px;
+  padding-block: 8px 4px;
   font-size: var(--text-sm, .875rem);
 }
 .ab-overlap .ov-chips > * {
@@ -1425,27 +1427,30 @@
 }
 @media (max-width: 639px) {
   .ab-my-page .ab-overlap {
-    --photo-size: 100px;
+    --photo-size: 80px;
     --photo-left: var(--inset);
     --copy-left: var(--inset);
-    --name-max: 2.5rem;
+    --name-max: 2rem;
     --photo-shadow: 5px;
   }
+  .ab-overlap .ov-identity h2 {
+    font-size: clamp(1.25rem, 100cqw / var(--name-length), var(--name-max));
+  }
   .ab-overlap .ov-band {
-    min-height: 156px;
+    min-height: 84px;
   }
   .ab-overlap .ov-identity {
     gap: 8px;
-    padding-block: 14px calc(var(--photo-size) / 2 + 12px);
+    padding-block: 8px calc(var(--photo-size) / 2 + 4px);
   }
   .ab-overlap .ov-actions {
-    margin-top: 12px;
-    min-height: 50px;
+    margin-top: 6px;
+    min-height: 34px;
   }
   .ab-overlap .ov-bio {
-    margin-block: 8px 0;
+    margin-block: 4px 0;
   }
   .ab-overlap .ov-chips {
-    padding-top: 12px;
+    padding-top: 8px;
   }
 }

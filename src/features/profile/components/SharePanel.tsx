@@ -5,11 +5,9 @@ import {
   Eye,
   LogOut,
   MoreHorizontal,
-  Moon,
   QrCode,
   Settings as SettingsIcon,
   Share2,
-  Sun,
   ChevronLeft,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +33,6 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
 import { usePhoneDisplayProps } from "@/shared/hooks/usePhoneDisplayProps";
-import { useTheme } from "@/shared/hooks/use-theme";
 import { toast } from "@/shared/lib/toast";
 
 interface SharePanelProps {
@@ -45,7 +42,6 @@ interface SharePanelProps {
 export function SharePanel({ username }: SharePanelProps) {
   const navigate = useNavigate();
   const logoutMutation = useLogout();
-  const { theme, toggleTheme } = useTheme();
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -167,28 +163,6 @@ export function SharePanel({ username }: SharePanelProps) {
                 <SettingsIcon className="h-5 w-5" />
                 Settings
               </Link>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={theme === "dark"}
-                onClick={toggleTheme}
-                className="flex w-full items-center gap-3 border-t border-[#331400]/10 px-4 py-4 text-left text-sm hover:bg-[#331400]/5 dark:border-[#F5EEE4]/10 dark:hover:bg-white/5"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-5 w-5" />
-                ) : (
-                  <Moon className="h-5 w-5" />
-                )}
-                <span className="flex-1">Dark mode</span>
-                <span
-                  aria-hidden="true"
-                  className={`relative h-7 w-12 rounded-full transition-colors ${theme === "dark" ? "bg-[#FED45C]" : "bg-[#331400]/20 dark:bg-[#3A2C20]"}`}
-                >
-                  <span
-                    className={`absolute top-1 size-5 rounded-full transition-transform ${theme === "dark" ? "translate-x-6 bg-[#331400]" : "translate-x-1 bg-white"}`}
-                  />
-                </span>
-              </button>
               <button
                 type="button"
                 onClick={handleLogout}

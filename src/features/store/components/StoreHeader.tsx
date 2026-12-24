@@ -1,166 +1,227 @@
 import { Link } from "@tanstack/react-router";
-import { Moon, ReceiptText, ShoppingCart, Sun, UserRound } from "lucide-react";
-import type { ReactNode } from "react";
-
-import { useAuthStore } from "@/features/auth/store/auth-store";
-import { NavUserMenu } from "@/features/landing/components/NavUserMenu";
+import {
+  ChevronRight,
+  Heart,
+  Menu,
+  Moon,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  Sun,
+  Truck,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { DELIVERY_SUMMARY } from "@/features/commerce/delivery";
 import { useTheme } from "@/shared/hooks/use-theme";
-import { cn } from "@/shared/lib/utils";
+import {
+  useFavourites,
+  categoryTitles,
+  type Category,
+  type Panel,
+} from "../store/storefront";
 
-import type { ProductTypeFilter } from "../lib/catalog-filters";
-
-const iconLink =
-  "relative flex h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-2 text-[11px] font-medium text-[#1a0800] transition-colors hover:bg-[#331400]/5 dark:text-[#F5EEE4] dark:hover:bg-[#F5EEE4]/10";
-
-export function CartLink({ count }: { count: number }) {
-  return (
-    <Link
-      to="/store/cart"
-      aria-label={`Open cart${count ? `, ${count} items` : ""}`}
-      className={iconLink}
-    >
-      <ShoppingCart className="h-[22px] w-[22px]" strokeWidth={1.8} />
-      <span className="hidden sm:block">Cart</span>
-      {count > 0 && (
-        <span className="absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FED45C] px-1 text-[11px] font-bold text-[#1a0800]">
-          {count > 99 ? "99+" : count}
-        </span>
-      )}
-    </Link>
-  );
+interface Navigation {
+  embedded: boolean;
+  categories: Category[];
+  current: Category;
+  onShop: (value: Category) => void;
+  open: (panel: Panel) => void;
 }
-
-export function OrdersLink() {
-  return (
-    <Link to="/orders" aria-label="My orders" className={iconLink}>
-      <ReceiptText className="h-[22px] w-[22px]" strokeWidth={1.8} />
-      <span className="hidden sm:block">Orders</span>
-    </Link>
-  );
-}
-
-/** Full store header for shoppers who are not inside the dashboard. */
 export function StoreHeader({
-  search,
-  cartCount,
+  embedded,
+  current,
   categories,
-}: {
-  search: ReactNode;
-  cartCount: number;
-  categories: ReactNode;
-}) {
+  onShop,
+  open,
+  cartCount,
+  menuOpen,
+  close,
+}: Navigation & { cartCount: number; menuOpen: boolean; close: () => void }) {
+  const { ids } = useFavourites();
   const { theme, toggleTheme } = useTheme();
-  const signedIn = useAuthStore((s) => Boolean(s.user?.id));
-
+  const themeLabel =
+    theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const pages = (mobile: boolean) =>
+    categories.map((value) => (
+      <button
+        key={value}
+        aria-pressed={current === value}
+        className={`${mobile ? "choice" : ""} ${current === value ? "active" : ""}`}
+        onClick={() => onShop(value)}
+      >
+        {categoryTitles[value]}
+        {mobile && <ChevronRight className="ic" />}
+      </button>
+    ));
   return (
-    <header className="sticky top-0 z-30 border-b border-[#331400]/10 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 dark:border-[#F5EEE4]/10 dark:bg-[#1C1611]/95">
-      <div className="mx-auto flex w-[95%] flex-wrap items-center gap-x-6 gap-y-3 px-4 pt-3 pb-3 sm:px-6 md:w-[90%] md:flex-nowrap md:pb-3">
-        <Link
-          to="/"
-          aria-label="Abio home"
-          className="group flex shrink-0 items-center gap-[1.5px]"
-        >
-          <img
-            src="/icons/A.bio.svg"
-            alt=""
-            width={24}
-            height={24}
-            className="transition-transform group-hover:scale-105"
-          />
-          <span className="text-3xl font-medium tracking-wide text-black dark:text-[#F5EEE4]">
-            store
-          </span>
-        </Link>
-
-        <div className="order-last w-full md:order-none md:max-w-2xl md:flex-1">
-          {search}
+    <>
+      {!embedded && (
+        <div className="utility">
+          <div className="wrap strip">
+            <Link to="/" className="deskOnly">
+              Abio home
+            </Link>
+            <div className="row notice">
+              <Truck className="ic" />
+              {DELIVERY_SUMMARY}
+            </div>
+            <div className="row">
+              <Link to="/auth/sign-in">Log in</Link>
+              <button onClick={() => open("help")}>Help</button>
+              <button onClick={toggleTheme} aria-label={themeLabel}>
+                {theme === "dark" ? (
+                  <Sun className="ic" />
+                ) : (
+                  <Moon className="ic" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
-
-        <nav
-          aria-label="Shopping"
-          className="ml-auto flex shrink-0 items-center gap-1"
-        >
+      )}
+      <header className="store-top">
+        <div className="wrap navbar">
           <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-            }
-            className={iconLink}
+            className="brand"
+            onClick={() => onShop("all")}
+            aria-label="Store home"
           >
-            {theme === "dark" ? (
-              <Sun className="h-5 w-5" />
+            {embedded ? (
+              "Store"
             ) : (
-              <Moon className="h-5 w-5" />
+              <>
+                <img src="/icons/A.bio.svg" alt="" width="36" height="36" />
+                Abio Store
+              </>
             )}
           </button>
-          {signedIn ? (
+          <nav className="navlinks" aria-label="Shop by category">
+            {pages(false)}
+          </nav>
+          <nav className="navicons" aria-label="Shopping">
+            <button
+              className="searchbar"
+              aria-label="Search store"
+              onClick={() => open("search")}
+            >
+              <Search className="ic" />
+              <span>Search</span>
+            </button>
+            {embedded && (
+              <Link
+                to="/orders"
+                className="store-orders"
+                aria-label="My orders"
+              >
+                <ReceiptText className="ic" />
+                <span>Orders</span>
+              </Link>
+            )}
+            <button
+              className={"ico" + (ids.length ? " liked" : "")}
+              onClick={() => open("saved")}
+              aria-label="Saved products"
+            >
+              <Heart className="ic" />
+            </button>
+            <button
+              className="ico"
+              aria-label={`Shopping bag, ${cartCount} items`}
+              onClick={() => open("bag")}
+            >
+              <ShoppingBag className="ic" />
+              {cartCount > 0 && (
+                <span className="badge">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </button>
+            <button
+              className="ico mobileOnly"
+              onClick={() => open("menu")}
+              aria-label="Store menu"
+            >
+              <Menu className="ic" />
+            </button>
+          </nav>
+        </div>
+      </header>
+      {menuOpen && (
+        <StoreDrawer title="Abio Store" close={close}>
+          {pages(true)}
+          <Link to="/business" className="choice">
+            For teams
+            <ChevronRight className="ic" />
+          </Link>
+          <Link to="/orders" className="choice">
+            My orders
+            <ChevronRight className="ic" />
+          </Link>
+          {!embedded && (
             <>
-              <OrdersLink />
-              <NavUserMenu variant="desktop" />
+              <Link to="/auth/sign-in" className="choice">
+                Log in
+              </Link>
+              <Link to="/" className="choice">
+                Abio home
+              </Link>
             </>
-          ) : (
-            <Link to="/auth/sign-in" aria-label="Account, log in" className={iconLink}>
-              <UserRound className="h-[22px] w-[22px]" strokeWidth={1.8} />
-              <span className="hidden sm:block">Log in</span>
-            </Link>
           )}
-          <CartLink count={cartCount} />
-        </nav>
-      </div>
-      <div className="mx-auto w-[95%] md:w-[90%]">{categories}</div>
-    </header>
+          <button onClick={() => open("help")} className="choice">
+            How it works
+          </button>
+          <button className="choice" onClick={toggleTheme}>
+            {themeLabel}
+          </button>
+        </StoreDrawer>
+      )}
+    </>
   );
 }
 
-/** Horizontal shopping categories, built only from product types that exist. */
-export function CategoryNav({
-  value,
-  counts,
-  onChange,
-  className,
+export function StoreDrawer({
+  title,
+  children,
+  close,
+  bottom,
 }: {
-  value: ProductTypeFilter;
-  counts: { all: number; standard: number; custom: number };
-  onChange: (value: ProductTypeFilter) => void;
-  className?: string;
+  title: string;
+  children: ReactNode;
+  close: () => void;
+  bottom?: ReactNode;
 }) {
-  const items: { id: ProductTypeFilter; label: string; count: number }[] = [
-    { id: "all", label: "All products", count: counts.all },
-    { id: "standard", label: "Ready-made", count: counts.standard },
-    { id: "custom", label: "Custom design", count: counts.custom },
-  ];
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    el.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+    return () => el.close();
+  }, []);
   return (
-    <div
-      role="tablist"
-      aria-label="Shop by category"
-      className={cn(
-        "-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        className,
-      )}
+    <dialog
+      aria-labelledby="shop-drawer-title"
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (
+          e.target === e.currentTarget &&
+          e.clientX < e.currentTarget.getBoundingClientRect().left
+        )
+          close();
+      }}
     >
-      {items
-        .filter((i) => i.id === "all" || i.count > 0)
-        .map((i) => (
-          <button
-            key={i.id}
-            type="button"
-            role="tab"
-            aria-selected={value === i.id}
-            onClick={() => onChange(i.id)}
-            className={cn(
-              "shrink-0 border-b-2 py-3 text-sm whitespace-nowrap transition-colors",
-              value === i.id
-                ? "border-[#1a0800] font-semibold text-[#1a0800] dark:border-[#FED45C] dark:text-[#F5EEE4]"
-                : "border-transparent text-[#331400]/70 hover:text-[#1a0800] dark:text-[#F5EEE4]/65 dark:hover:text-[#F5EEE4]",
-            )}
-          >
-            {i.label}
-            <span className="ml-1.5 text-xs font-normal opacity-60">
-              {i.count}
-            </span>
-          </button>
-        ))}
-    </div>
+      <div className="drawer-top between">
+        <h2 id="shop-drawer-title">{title}</h2>
+        <button aria-label="Close" onClick={close} className="ico">
+          <X className="ic" />
+        </button>
+      </div>
+      <div className="drawer-content">{children}</div>
+      {bottom && <div className="drawer-bottom">{bottom}</div>}
+    </dialog>
   );
 }

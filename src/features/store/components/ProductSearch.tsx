@@ -16,12 +16,14 @@ export function ProductSearch({
   value,
   onChange,
   onOpen,
+  onSubmit,
   className,
 }: {
   products: Product[];
   value: string;
   onChange: (value: string) => void;
   onOpen: (product: Product) => void;
+  onSubmit?: () => void;
   className?: string;
 }) {
   const listId = useId();
@@ -58,6 +60,7 @@ export function ProductSearch({
           if (active >= 0 && suggestions[active]) choose(suggestions[active]);
           else {
             setOpen(false);
+            if (onSubmit) return onSubmit();
             document
               .getElementById("store-results")
               ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -77,7 +80,7 @@ export function ProductSearch({
             active >= 0 ? `${listId}-${active}` : undefined
           }
           autoComplete="off"
-          placeholder="Search for products, brands and more"
+          placeholder="Search products or colours"
           value={value}
           onChange={(e) => {
             onChange(e.target.value);
