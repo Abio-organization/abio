@@ -1,6 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
 import {
-  BadgeCheck,
   Camera,
   MapPin,
   Pencil,
@@ -23,6 +22,7 @@ import {
   useUpdateProfileAvatar,
 } from "@/features/profile/hooks/use-profile";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
+import { VerificationSeal } from "@/shared/components/VerificationSeal";
 import { toast } from "@/shared/lib/toast";
 import { LocationInput } from "./LocationInput";
 
@@ -137,9 +137,9 @@ export function ProfileHeader({ user, stats }: ProfileHeaderProps) {
           <span className="ov-handle">
             {username && `/${username}`}
             {user.isVerified && (
-              <BadgeCheck
-                role="img"
-                aria-label="Verified"
+              <VerificationSeal
+                caption="VERIFIED"
+                label="Verified"
                 className="ov-verified"
               />
             )}

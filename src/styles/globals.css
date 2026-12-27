@@ -196,3 +196,22 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.ab-dashboard-main:has(.ab-settings),
+.ab-dashboard-main:has(.ab-settings) *,
+.ab-settings,
+.ab-settings *,
+.settings-flow-dialog,
+.settings-flow-dialog * {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  border-radius: 0 !important;
+}
+.ab-dashboard-main:has(.ab-settings)::-webkit-scrollbar,
+.ab-dashboard-main:has(.ab-settings) *::-webkit-scrollbar,
+.ab-settings::-webkit-scrollbar,
+.ab-settings *::-webkit-scrollbar,
+.settings-flow-dialog::-webkit-scrollbar,
+.settings-flow-dialog *::-webkit-scrollbar {
+  display: none;
+}

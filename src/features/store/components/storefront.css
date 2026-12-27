@@ -609,7 +609,6 @@ html:has(.ab-store dialog[open]),
   overflow: hidden;
   border-radius: 4% / 6.34%;
   background: var(--tone);
-  color: var(--ink);
   padding: 5%;
   display: flex;
   flex-direction: column;
@@ -620,35 +619,6 @@ html:has(.ab-store dialog[open]),
     inset 0 1px 1px #fff7,
     inset 0 -1px 2px #0003;
   container-type: inline-size;
-}
-.ab-store .custom-card .monogram {
-  font:
-    400 9cqw/0.92 Georgia,
-    serif;
-  border: 1px solid currentColor;
-  padding: 1cqw 1.4cqw;
-}
-.ab-store .custom-card .ic {
-  width: 10cqw;
-  height: 10cqw;
-  transform: rotate(90deg);
-}
-.ab-store .custom-card strong {
-  font-size: 6.7cqw;
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.12;
-}
-.ab-store .custom-card .art {
-  object-fit: contain;
-  width: 48%;
-  height: 56%;
-  position: absolute;
-  inset: 20% 26%;
-  z-index: -1;
 }
 .ab-store .ripples {
   position: absolute;
@@ -2407,9 +2377,6 @@ body:has(.ab-commerce)::-webkit-scrollbar,
 .ab-store .buyrow .cta {
   padding-inline: 10px;
 }
-.ab-store .custom-card strong {
-  flex-shrink: 0;
-}
 .ab-store .drawer-content .choice {
   min-height: 56px;
 }
@@ -2523,4 +2490,39 @@ body:has(.ab-commerce)::-webkit-scrollbar,
 }
 .dark .ab-commerce [class*="dark:bg-[#FED45C]"] {
   color: #331400 !important;
+}
+
+/* Card ink belongs to the chosen finish, even in dark mode. */
+.ab-store .custom-card {
+  --card-ink: #fff;
+}
+.ab-store .custom-card[data-ink="dark"] {
+  --card-ink: #101010;
+}
+.ab-store .custom-card,
+.ab-store .custom-card * {
+  color: var(--card-ink) !important;
+}
+
+/* The upload covers the card's padding box. Keep all print above it. */
+.ab-store .custom-card > img.art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+}
+.ab-store .custom-card > .card-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ab-store .custom-card > img.art ~ .card-marks {
+  filter: drop-shadow(0 1px 2px #000b) drop-shadow(0 0 4px #0005);
 }

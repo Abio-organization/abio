@@ -35,9 +35,15 @@ export function StoreHeader({
   onShop,
   open,
   cartCount,
+  previewControl,
   menuOpen,
   close,
-}: Navigation & { cartCount: number; menuOpen: boolean; close: () => void }) {
+}: Navigation & {
+  previewControl?: ReactNode;
+  cartCount: number;
+  menuOpen: boolean;
+  close: () => void;
+}) {
   const { ids } = useFavourites();
   const { theme, toggleTheme } = useTheme();
   const themeLabel =
@@ -57,17 +63,25 @@ export function StoreHeader({
   return (
     <>
       {!embedded && (
-        <div className="utility">
+        <div
+          className={previewControl ? "utility [&_*]:text-white!" : "utility"}
+        >
           <div className="wrap strip">
-            <Link to="/" className="deskOnly">
-              Abio home
-            </Link>
+            {previewControl ?? (
+              <Link to="/" className="deskOnly">
+                Abio home
+              </Link>
+            )}
             <div className="row notice">
               <Truck className="ic" />
               {DELIVERY_SUMMARY}
             </div>
             <div className="row">
-              <Link to="/auth/sign-in">Log in</Link>
+              {previewControl ? (
+                <Link to="/orders">My orders</Link>
+              ) : (
+                <Link to="/auth/sign-in">Log in</Link>
+              )}
               <button onClick={() => open("help")}>Help</button>
               <button onClick={toggleTheme} aria-label={themeLabel}>
                 {theme === "dark" ? (

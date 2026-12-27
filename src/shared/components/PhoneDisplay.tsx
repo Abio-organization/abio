@@ -1,5 +1,4 @@
 import {
-  BadgeCheck,
   Link as LinkIcon,
   MapPin,
   MoreVertical,
@@ -9,6 +8,7 @@ import {
 import { useState, type CSSProperties } from "react";
 
 import { getPlatformIcon } from "@/shared/components/PlatformIcon";
+import { VerificationSeal } from "@/shared/components/VerificationSeal";
 import {
   Dialog,
   DialogContent,
@@ -140,7 +140,11 @@ export function PhoneDisplay({
                   {name}
                 </h1>
                 {profile.isVerified && (
-                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 fill-[#EA2228] text-white" />
+                  <VerificationSeal
+                    caption="VERIFIED"
+                    label="Verified"
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
                 )}
               </div>
               {profile.username && (

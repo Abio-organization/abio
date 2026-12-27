@@ -1,297 +1,249 @@
 import { useState } from 'react'
-import { BadgeCheck, Check, Loader2, Pencil, X } from 'lucide-react'
-
-import { getApiErrorMessage } from '@/shared/lib/api-error'
-import { toast } from '@/shared/lib/toast'
+import { Check, Loader2, X } from 'lucide-react'
 import type { User } from '@/features/auth/types'
-import { useUpdateProfile, useUsernameAvailability } from '@/features/profile'
+import { useUpdateProfile } from '@/features/profile/hooks/use-profile'
+import { useUsernameAvailability } from '@/features/profile/hooks/use-username-availability'
+import { getApiErrorMessage } from '@/shared/lib/api-error'
+import {
+  bigInput,
+  card,
+  chip,
+  EditorTitle,
+  focus,
+  Footer,
+  FormError,
+  phrase,
+  type Actions,
+} from './SettingsUI'
 
-import { useBadgeStatus } from '../hooks/use-badges'
-import { AccountTypeSection } from './AccountTypeSection'
-import { ChangeEmailDialog } from './ChangeEmailDialog'
-import { SectionHeader } from './SectionHeader'
-import { card, editButton, muted, row } from './styles'
-import { VerificationDialog } from './VerificationDialog'
+type EditorProps = Actions & { user: User }
 
-const USERNAME_REGEX = /^[a-zA-Z0-9_-]+$/
-
-function UsernameRow({ user }: { user: User }) {
-  const updateProfileMutation = useUpdateProfile()
-  const [isEditing, setIsEditing] = useState(false)
-  const [draft, setDraft] = useState(user.profile?.username ?? '')
-
-  const trimmed = draft.trim()
-  const shapeError =
-    trimmed.length > 0 && trimmed.length < 3
-      ? 'At least 3 characters'
-      : trimmed.length > 30
-        ? '30 characters or less'
-        : trimmed.length > 0 && !USERNAME_REGEX.test(trimmed)
-          ? 'Letters, numbers, - and _ only'
-          : null
-
-  const { isChecking, isAvailable } = useUsernameAvailability(trimmed, user.profile?.username)
-  const isOwn = trimmed === user.profile?.username
-  const canSave = trimmed.length >= 3 && !shapeError && (isOwn || isAvailable === true)
-
-  const startEditing = () => {
-    setDraft(user.profile?.username ?? '')
-    setIsEditing(true)
-  }
-
-  const cancel = () => setIsEditing(false)
-
-  const save = () => {
-    if (!canSave || isOwn) {
-      setIsEditing(false)
-      return
-    }
-    updateProfileMutation.mutate(
-      { username: trimmed },
-      {
-        onSuccess: () => {
-          toast.success('Username updated')
-          setIsEditing(false)
-        },
-        onError: (error) => toast.error('Could not update username', { description: getApiErrorMessage(error) }),
-      },
+export function UsernameEditor({ user, saved }: EditorProps) {
+  const original = user.profile?.username ?? ''
+  const [draft, setDraft] = useState(original)
+  const mutation = useUpdateProfile()
+  const unchanged = draft === original
+  const available = useUsernameAvailability(draft, original)
+  const host = window.location.host
+  // TODO: enable dotted names when check-username and profile updates both accept them.
+  const hasDot = draft.includes('.')
+  const busy = draft !== available.checkedUsername || available.isChecking
+  const valid = !unchanged && /^[a-z0-9_]{3,24}$/.test(draft)
+  const claimable = valid && !busy && !available.error && available.isAvailable === true
+  const taken = valid && !busy && !available.error && available.isAvailable === false
+  const failed = valid && !busy && Boolean(available.error)
+  const edit = (value: string) => {
+    mutation.reset()
+    setDraft(
+      value
+        .toLowerCase()
+        .replace(/[^a-z0-9_.]/g, '')
+        .slice(0, 24),
     )
   }
-
-  if (!isEditing) {
-    return (
-      <div className={row}>
-        <div>
-          <p className="font-medium">Username</p>
-          <p className={muted}>{user.profile?.username ? `@${user.profile.username}` : 'Not set'}</p>
-        </div>
-        <button type="button" onClick={startEditing} className={editButton}>
-          <Pencil className="h-3.5 w-3.5" />
-          Edit
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div className={row}>
-      <div className="min-w-0 flex-1">
-        <p className="mb-1.5 font-medium">Username</p>
-        <div className="flex items-center gap-2">
-          <div className="relative flex h-10 min-w-0 flex-1 items-center border border-[#331400]/20 dark:border-[#F5EEE4]/20">
-            <span className="pl-2.5 text-sm text-[#331400]/50 select-none dark:text-[#F5EEE4]/50">@</span>
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value.toLowerCase())}
-              autoFocus
-              className="h-full min-w-0 flex-1 bg-transparent px-1.5 text-sm outline-none"
-            />
-            {trimmed.length >= 3 && !shapeError && (
-              <span className="pr-2.5">
-                {isOwn ? (
-                  <Check className="h-4 w-4 text-green-600" />
-                ) : isChecking ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#331400]/50 dark:text-[#F5EEE4]/50" />
-                ) : isAvailable === true ? (
-                  <Check className="h-4 w-4 text-green-600" />
-                ) : isAvailable === false ? (
-                  <X className="h-4 w-4 text-red-500" />
-                ) : null}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={save}
-            disabled={!canSave || updateProfileMutation.isPending}
-            className="h-10 shrink-0 bg-[#331400] px-3 text-xs font-semibold text-[#FED45C] disabled:opacity-40 dark:bg-[#FED45C] dark:text-[#331400]"
-          >
-            Save
-          </button>
-          <button type="button" onClick={cancel} className="h-10 shrink-0 border border-[#331400]/15 px-3 text-xs font-semibold dark:border-[#F5EEE4]/15">
-            Cancel
-          </button>
-        </div>
-        {shapeError && <p className="mt-1.5 text-xs text-red-500">{shapeError}</p>}
-      </div>
-    </div>
+  const suggestions = Array.from(
+    new Set([
+      draft.slice(0, 23) + '_',
+      draft.slice(0, 22) + 'hq',
+      'its' + draft.slice(0, 21),
+      ...[1, 2, 3, 4, 5].map((i) => draft.slice(0, 22) + '_' + i),
+    ]),
   )
-}
-
-function EmailRow({ user }: { user: User }) {
-  const [dialogOpen, setDialogOpen] = useState(false)
-
+    .filter((name) => name !== draft && name !== original)
+    .slice(0, 3)
+  const status =
+    unchanged && original
+      ? "That's you already"
+      : draft.length < 3
+        ? 'At least 3 characters'
+        : hasDot
+          ? 'Dots aren’t supported yet. Try an underscore.'
+          : busy
+            ? 'Checking availability…'
+            : failed
+              ? getApiErrorMessage(available.error, 'Couldn’t check this name.')
+              : claimable
+                ? '@' + draft + ' is yours to claim'
+                : taken
+                  ? '@' + draft + ' is taken'
+                  : 'Name unavailable'
   return (
-    <>
-      <div className={row}>
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium">Email address</p>
-            <span
-              className={`px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                user.isEmailVerified ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
-              }`}
-            >
-              {user.isEmailVerified ? 'Verified' : 'Unverified'}
-            </span>
-          </div>
-          <p className={muted}>{user.email}</p>
-        </div>
-        <button type="button" onClick={() => setDialogOpen(true)} className={editButton}>
-          <Pencil className="h-3.5 w-3.5" />
-          Change
-        </button>
-      </div>
-      <ChangeEmailDialog currentEmail={user.email} open={dialogOpen} onOpenChange={setDialogOpen} />
-    </>
-  )
-}
-
-function BioRow({ user }: { user: User }) {
-  const updateProfileMutation = useUpdateProfile()
-  const [isEditing, setIsEditing] = useState(false)
-  const [draft, setDraft] = useState(user.profile?.bio ?? '')
-
-  const startEditing = () => {
-    setDraft(user.profile?.bio ?? '')
-    setIsEditing(true)
-  }
-
-  const save = () => {
-    const trimmed = draft.trim()
-    if (trimmed === (user.profile?.bio ?? '')) {
-      setIsEditing(false)
-      return
-    }
-    updateProfileMutation.mutate(
-      { bio: trimmed },
-      {
-        onSuccess: () => {
-          toast.success('Bio updated')
-          setIsEditing(false)
-        },
-        onError: (error) => toast.error('Could not update bio', { description: getApiErrorMessage(error) }),
-      },
-    )
-  }
-
-  if (!isEditing) {
-    return (
-      <div className={row}>
-        <div className="min-w-0">
-          <p className="font-medium">Bio</p>
-          <p className={`${muted} truncate`}>{user.profile?.bio || 'No bio yet'}</p>
-        </div>
-        <button type="button" onClick={startEditing} className={editButton}>
-          <Pencil className="h-3.5 w-3.5" />
-          Edit
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div className={row}>
-      <div className="min-w-0 flex-1">
-        <p className="mb-1.5 font-medium">Bio</p>
-        <textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          maxLength={30}
-          rows={3}
-          autoFocus
-          className="w-full max-w-xs resize-none overflow-y-hidden border border-[#331400]/20 bg-transparent p-2.5 text-sm outline-none focus-visible:border-[#331400] dark:border-[#F5EEE4]/20 dark:focus-visible:border-[#F5EEE4]"
-        />
-        <div className="mt-2 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={save}
-            disabled={updateProfileMutation.isPending}
-            className="h-9 bg-[#331400] px-3 text-xs font-semibold text-[#FED45C] disabled:opacity-40 dark:bg-[#FED45C] dark:text-[#331400]"
-          >
-            Save
-          </button>
-          <button type="button" onClick={() => setIsEditing(false)} className="h-9 border border-[#331400]/15 px-3 text-xs font-semibold dark:border-[#F5EEE4]/15">
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function VerificationCard() {
-  const { data: status, isPending, isError } = useBadgeStatus()
-  const [dialogOpen, setDialogOpen] = useState(false)
-
-  const isVerified = status?.hasActiveBadge ?? false
-  const latest = status?.latestRequest ?? null
-  const isPendingReview = latest?.status === 'pending' && !isVerified
-  const canApply = !isVerified && !isPendingReview
-
-  return (
-    <section className={card}>
-      <SectionHeader title="Verification badge" description="Prove you're authentic and build trust with your audience" />
-      <div className={row}>
-        <div>
-          <p className="font-medium">Status</p>
-          <p className={muted}>
-            {isPending
-              ? 'Loading…'
-              : isVerified
-                ? 'Your account is verified'
-                : isPendingReview
-                  ? "We're reviewing your application"
-                  : latest?.status === 'rejected'
-                    ? 'Your last application was not approved — you can re-apply'
-                    : 'Apply for a badge to show followers you’re authentic'}
-          </p>
-        </div>
-        <span
-          className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-1 text-xs font-semibold ${
-            isVerified
-              ? 'bg-green-500/15 text-green-700 dark:text-green-400'
-              : isPendingReview
-                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
-                : 'bg-[#331400]/5 text-[#331400]/60 dark:bg-white/5 dark:text-[#F5EEE4]/60'
-          }`}
-        >
-          {isVerified && <BadgeCheck className="h-3.5 w-3.5" />}
-          {isPending ? '—' : isVerified ? 'Verified' : isPendingReview ? 'Pending review' : latest?.status === 'rejected' ? 'Rejected' : 'Unverified'}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!claimable || mutation.isPending) return
+        mutation.mutate({ username: draft }, { onSuccess: () => saved('You’re now @' + draft) })
+      }}
+    >
+      <EditorTitle>01 · Username</EditorTitle>
+      <label className={`block ${phrase}`}>
+        Hi, I'm
+        <span className="mt-3 flex items-center gap-1 text-[#331400]">
+          <span aria-hidden="true">@</span>
+          <input
+            data-initial
+            aria-label="Username"
+            aria-describedby="username-state"
+            value={draft}
+            onChange={(e) => edit(e.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={mutation.isPending}
+            className={`${bigInput} ${focus}`}
+          />
         </span>
-      </div>
-
-      {isError && <p className="px-5 pb-4 text-sm text-red-500 sm:px-6">Could not load verification status.</p>}
-
-      {canApply && (
-        <div className="px-5 pb-5 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setDialogOpen(true)}
-            className="bg-[#FED45C] px-4 py-2 text-sm font-semibold text-[#331400] shadow-[4px_4px_0px_0px_#000000] hover:bg-[#FED45C]/90"
-          >
-            Apply now
+      </label>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span
+          role="status"
+          id="username-state"
+          aria-live="polite"
+          className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold [overflow-wrap:anywhere] ${claimable ? 'border-2 border-[#331400] bg-[#FFD54A]' : 'border-[1.5px] border-dashed border-[#331400]'}`}
+        >
+          {claimable ? (
+            <Check aria-hidden="true" size={16} />
+          ) : taken ? (
+            <X aria-hidden="true" size={16} />
+          ) : busy && valid ? (
+            <Loader2 aria-hidden="true" size={16} className="motion-safe:animate-spin" />
+          ) : null}
+          {status}
+        </span>
+        {failed && (
+          <button className={`${chip} ${focus}`} type="button" onClick={available.retry}>
+            Retry
           </button>
+        )}
+      </div>
+      <FormError error={mutation.error} />
+      {taken && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-[#7A6253]">Try</span>
+          {suggestions.map((name) => (
+            <button type="button" key={name} onClick={() => edit(name)} className={`${chip} ${focus}`}>
+              @{name}
+            </button>
+          ))}
         </div>
       )}
-
-      <VerificationDialog open={dialogOpen} onOpenChange={setDialogOpen} />
-    </section>
+      <div className={`mt-5 [overflow-wrap:anywhere] ${card}`}>
+        <p className="mb-1 text-sm text-[#7A6253]">{unchanged ? 'Your link' : 'Your link becomes'}</p>
+        <strong className="text-lg">
+          {host}/<span className="bg-[#FFD54A] px-0.5">{draft || 'username'}</span>
+        </strong>
+        {original && !unchanged && (
+          <p className="mt-3 text-sm text-[#7A6253]">
+            {host}/{original} will stop working. Update it anywhere you've shared it.
+          </p>
+        )}
+      </div>
+      <Footer
+        cancel={original ? 'Keep @' + original : 'Cancel'}
+        primary={draft ? 'Claim @' + draft : 'Claim name'}
+        pending={mutation.isPending}
+        disabled={!claimable}
+      />
+    </form>
   )
 }
 
-export function AccountSection({ user }: { user: User }) {
+const ideas = ['Building in public', 'DM for collabs', 'Lagos · creator', 'Going places']
+export function BioEditor({ user, saved, close }: EditorProps) {
+  const original = user.profile?.bio ?? ''
+  const [bio, setBio] = useState(original)
+  const update = useUpdateProfile()
+  const name = user.name || user.profile?.username || 'Your profile'
+  const remaining = 80 - bio.length
+  const perimeter = Math.PI * 32
+  const edit = (text: string) => {
+    update.reset()
+    setBio(text)
+  }
   return (
-    <div className="space-y-6">
-      <section className={card}>
-        <SectionHeader title="Personal information" description="Manage your account details" />
-        <UsernameRow user={user} />
-        <EmailRow user={user} />
-        <BioRow user={user} />
-      </section>
-
-      <VerificationCard />
-      <AccountTypeSection user={user} />
-    </div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (update.isPending || remaining < 0) return
+        if (bio.trim() === original) return close()
+        update.mutate({ bio: bio.trim() }, { onSuccess: () => saved('Bio saved') })
+      }}
+    >
+      <EditorTitle>01 · Bio</EditorTitle>
+      <label htmlFor="bio" className={phrase}>
+        My bio says
+      </label>
+      <div className="relative mt-3">
+        <textarea
+          id="bio"
+          data-initial
+          rows={2}
+          maxLength={80}
+          aria-describedby="bio-remaining"
+          value={bio}
+          onChange={(e) => edit(e.target.value)}
+          placeholder="Your bio"
+          disabled={update.isPending}
+          className={`${bigInput} ${focus} block resize-none pr-14 text-[30px] leading-tight font-medium`}
+        />
+        <div className="pointer-events-none absolute right-2 bottom-2 grid size-10 place-items-center text-xs font-semibold">
+          <svg
+            viewBox="0 0 40 40"
+            className="absolute inset-0 size-10 -rotate-90 fill-none"
+            aria-hidden="true"
+            strokeWidth="3"
+          >
+            <circle cx="20" cy="20" r="16" className="stroke-[#E4DCD5]" />
+            <circle
+              cx="20"
+              cy="20"
+              r="16"
+              strokeDasharray={Math.min(1, bio.length / 80) * perimeter + ' ' + perimeter}
+              className="stroke-[#331400] motion-safe:transition-[stroke-dasharray]"
+            />
+          </svg>
+          <span id="bio-remaining">
+            {remaining}
+            <span className="sr-only"> characters left</span>
+          </span>
+        </div>
+      </div>
+      {remaining < 0 && (
+        <p className="mt-3 text-sm">
+          Your saved bio is longer than 80 characters. Shorten it to save a new version.
+        </p>
+      )}
+      <FormError error={update.error} />
+      <div className="mt-5 flex flex-wrap gap-2">
+        {ideas.map((idea) => (
+          <button
+            key={idea}
+            type="button"
+            disabled={update.isPending}
+            onClick={() => edit(idea)}
+            className={`${chip} ${focus}`}
+          >
+            {idea}
+          </button>
+        ))}
+      </div>
+      <div className="mt-5 flex items-center gap-3.5 rounded-[22px] bg-[#FFF6D6] p-[18px]">
+        <span
+          aria-hidden="true"
+          className="grid size-[52px] shrink-0 place-items-center rounded-full border-2 border-[#331400] bg-[#FFD54A] text-2xl font-bold"
+        >
+          {Array.from(name)[0]?.toUpperCase()}
+        </span>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
+          <p className="mb-1 text-xs font-bold tracking-[0.16em] text-[#7A6253]">ON YOUR PAGE</p>
+          <p className="font-semibold">
+            {name} <span className="text-sm font-normal text-[#7A6253]">/{user.profile?.username}</span>
+          </p>
+          <p className="text-sm whitespace-pre-wrap">{bio.trim() || 'Your bio shows here'}</p>
+        </div>
+      </div>
+      <Footer primary="Save bio" pending={update.isPending} disabled={remaining < 0} />
+    </form>
   )
 }

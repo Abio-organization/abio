@@ -5,10 +5,11 @@ import {
   Eye,
   LogOut,
   MoreHorizontal,
+  Moon,
   QrCode,
   Settings as SettingsIcon,
   Share2,
-  ChevronLeft,
+  Sun,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -33,6 +34,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
 import { usePhoneDisplayProps } from "@/shared/hooks/usePhoneDisplayProps";
+import { useTheme } from "@/shared/hooks/use-theme";
 import { toast } from "@/shared/lib/toast";
 
 interface SharePanelProps {
@@ -42,6 +44,7 @@ interface SharePanelProps {
 export function SharePanel({ username }: SharePanelProps) {
   const navigate = useNavigate();
   const logoutMutation = useLogout();
+  const { theme, toggleTheme } = useTheme();
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -106,6 +109,19 @@ export function SharePanel({ username }: SharePanelProps) {
   return (
     <>
       <div className="ml-auto flex w-fit max-w-full min-w-0 items-center gap-3">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className="flex h-10 w-10 items-center justify-center border border-[#331400]/15 text-[#331400] shadow-lg hover:bg-[#331400]/5 dark:border-[#F5EEE4]/15 dark:text-[#F5EEE4] dark:hover:bg-white/5 md:hidden"
+        >
+          {theme === "dark" ? (
+            <Sun className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Moon className="h-5 w-5" aria-hidden="true" />
+          )}
+        </button>
         <button
           type="button"
           onClick={() => setIsQrOpen(true)}

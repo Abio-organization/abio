@@ -12,6 +12,19 @@ export function ProductPage({
   slug: string;
   back?: "/dashboard/store" | "/store" | "/";
 }) {
+  // The store has an existing /store/$slug route. Studio is the editor,
+  // so it uses the catalogue instead of requesting a product named "studio".
+  if (slug === "studio") return <StorePage detail={{ back, studio: true }} />;
+  return <CatalogProduct slug={slug} back={back} />;
+}
+
+function CatalogProduct({
+  slug,
+  back,
+}: {
+  slug: string;
+  back: "/dashboard/store" | "/store" | "/";
+}) {
   const navigate = useNavigate();
 
   const query = useQuery({

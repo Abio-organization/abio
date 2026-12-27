@@ -13,6 +13,8 @@ import {
   Heart,
   Plus,
   SlidersHorizontal,
+  Smartphone,
+  Monitor,
   Truck,
   X,
 } from "lucide-react";
@@ -50,13 +52,17 @@ import { FilterPanel, ViewToggle } from "./ProductFilters";
 import { ProductSearch } from "./ProductSearch";
 import { StoreDrawer, StoreHeader } from "./StoreHeader";
 import { StorePromos, StoreHero } from "./StoreHero";
+import { AcardStudio } from "./AcardStudio";
 import "./storefront.css";
 
-interface Detail {
-  product?: Product;
-  back: "/" | "/store" | "/dashboard/store";
-  render: (onAdded: () => void) => ReactNode;
-}
+type Detail = { back: "/" | "/store" | "/dashboard/store" } & (
+  | { studio: true; product?: never }
+  | {
+      studio?: false;
+      product?: Product;
+      render: (onAdded: () => void) => ReactNode;
+    }
+);
 export function StorePage({
   embedded = false,
   detail,
@@ -101,6 +107,23 @@ function StoreContent({
     queryFn: () => commerce.cart(),
     enabled: !!userId,
   });
+  const isStudio = detail?.studio || detail?.product?.type === "custom";
+  const [mobilePreview, setMobilePreview] = useState(false);
+  const previewControl = isStudio ? (
+    <button
+      type="button"
+      className="deskOnly"
+      aria-pressed={mobilePreview}
+      onClick={() => setMobilePreview((value) => !value)}
+    >
+      {mobilePreview ? (
+        <Monitor className="ic" />
+      ) : (
+        <Smartphone className="ic" />
+      )}
+      {mobilePreview ? "Desktop view" : "Mobile preview"}
+    </button>
+  ) : undefined;
   const [panel, open] = useState<Panel | null>(null);
   const close = () => open(null);
   const openBag = () => open("bag");
@@ -112,7 +135,10 @@ function StoreContent({
   const ref = useRef<HTMLElement>(null);
   const [revision, resetKey] = useState(0);
   const categories = allCategories.filter(
-    (c) => c === "all" || products.some((p) => categoryOf(p) === c),
+    (c) =>
+      c === "all" ||
+      c === "custom" ||
+      products.some((p) => categoryOf(p) === c),
   );
   const scope = useMemo(
     () =>
@@ -130,7 +156,6 @@ function StoreContent({
   const count = activeFilterCount(filters);
   const filtered = !!(count || search.trim() || category !== "all");
   const top = !filtered && current === 1;
-  const custom = products.filter((p) => p.type === "custom");
   const featured = products.filter((p) => p.badge).slice(0, 4);
   const saved = products.filter((p) => ids.includes(p.id));
   const storeRoute =
@@ -154,7 +179,17 @@ function StoreContent({
     setBrowse({ ...initialBrowse, view });
     resetKey((v) => v + 1);
   };
+  const studio = () => {
+    close();
+    if (detail?.studio) return;
+    void navigate({
+      to: "/store/$slug",
+      params: { slug: "studio" },
+      search: { from: storeRoute },
+    });
+  };
   const shop = (category: Category) => {
+    if (category === "custom") return studio();
     setBrowse({ ...initialBrowse, view, category });
     showResults();
   };
@@ -166,10 +201,6 @@ function StoreContent({
       search: { from: storeRoute },
     });
   };
-  const studio =
-    custom.length === 0
-      ? undefined
-      : () => (custom.length === 1 ? openProduct(custom[0]) : shop("custom"));
   const grid = (items: Product[]) => (
     <ProductGrid
       products={items}
@@ -196,21 +227,55 @@ function StoreContent({
         embedded={embedded}
         cartCount={guestCount + (account.data?.itemCount ?? 0)}
         categories={categories}
-        current={detail?.product ? categoryOf(detail.product) : category}
+        previewControl={previewControl}
+        current={
+          detail?.studio
+            ? "custom"
+            : detail?.product
+              ? categoryOf(detail.product)
+              : category
+        }
         onShop={shop}
         open={open}
         menuOpen={panel === "menu"}
         close={close}
       />
       {detail ? (
-        <div className="wrap detail-wrap">
+        <div
+          className={
+            isStudio && mobilePreview
+              ? "wrap detail-wrap min-[941px]:max-w-[390px]! min-[941px]:px-[18px]!"
+              : "wrap detail-wrap"
+          }
+        >
           <div className="between sub">
             <Link className="link" to={detail.back}>
-              Back to {detail.back === "/" ? "Abio" : "store"}
+              Back to{" "}
+              {detail.back === "/" ? "Abio" : isStudio ? "shop" : "store"}
             </Link>
-            <span className="crumb">{detail.product?.name}</span>
+            {embedded && isStudio ? (
+              <>
+                {previewControl}
+                <span className="crumb min-[941px]:hidden">
+                  Custom NFC card
+                </span>
+              </>
+            ) : (
+              <span className={isStudio ? "crumb text-(--grey)!" : "crumb"}>
+                {isStudio ? "Custom NFC card" : detail.product?.name}
+              </span>
+            )}
           </div>
-          {detail.render(openBag)}
+          {detail.studio ? (
+            <AcardStudio
+              products={products.filter((p) => p.type === "custom")}
+              loading={catalog.isPending}
+              retry={catalog.isError ? () => void catalog.refetch() : undefined}
+              onAdded={openBag}
+            />
+          ) : (
+            detail.render(openBag)
+          )}
           {detail.product && products.length > 1 && (
             <section className="related">
               <h2 className="display">You may also like</h2>
