@@ -1,6 +1,7 @@
 import { QRCodeCanvas } from "qrcode.react";
 import { useBlocker, useNavigate, Link } from "@tanstack/react-router";
 import {
+  ChevronLeft,
   Copy,
   Eye,
   LogOut,

@@ -27,13 +27,13 @@ export function VerificationSeal({
           r="81"
           strokeWidth="2.5"
           strokeDasharray={pending ? "7 5" : undefined}
-          className={`stroke-[#331400] ${pending ? "fill-white" : "fill-[#FFD54A]"}`}
+          className={`stroke-[#331400] ${pending ? "fill-white" : "fill-[#FF0000]"}`}
         />
         <defs>
           <path id={id} d="M 84,21 A 63,63 0 1,1 84,147 A 63,63 0 1,1 84,21" />
         </defs>
         <g className="origin-center animate-[spin_18s_linear_infinite] motion-reduce:animate-none">
-          <text className="fill-[#331400] text-[15px] font-bold tracking-[0.13em]">
+          <text className={`${pending ? "fill-[#331400]" : "fill-white"} text-[15px] font-bold tracking-[0.13em]`}>
             <textPath
               href={"#" + id}
               startOffset="0%"
@@ -49,8 +49,25 @@ export function VerificationSeal({
       <BadgeCheck
         aria-hidden="true"
         strokeWidth={1.7}
-        className="relative size-[46%] text-[#331400]"
+        className={`relative size-[46%] ${pending ? "text-[#331400]" : "text-white"}`}
       />
     </span>
+  );
+}
+
+export function VerificationIcon({
+  className = "",
+  label,
+}: {
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <img
+      src="/icons/verification.svg"
+      alt={label ?? ""}
+      aria-hidden={label ? undefined : true}
+      className={className}
+    />
   );
 }

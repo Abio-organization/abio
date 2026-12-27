@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { FileText, Upload } from 'lucide-react'
-import { VerificationSeal } from '@/shared/components/VerificationSeal'
+import { VerificationIcon, VerificationSeal } from '@/shared/components/VerificationSeal'
 import { useCreateBadgeRequest } from '../hooks/use-badges'
 import { bigInput, EditorTitle, focus, Footer, FormError, phrase, type Actions } from './SettingsUI'
 
@@ -82,7 +82,7 @@ export function VerificationDialog({
       <div className="flex flex-wrap items-center gap-3">
         <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#FFF6D6] px-[18px] py-3">
           <span className="truncate text-[30px] leading-tight font-semibold tracking-tight">@{username}</span>
-          <VerificationSeal caption="VERIFIED" className="size-7 shrink-0" />
+          <VerificationIcon label="Verified" className="size-7 shrink-0" />
         </span>
         <span className="text-sm text-[#7A6253]">
           {state === 'verified' ? 'Your badge is live.' : 'This is how your name will look.'}
