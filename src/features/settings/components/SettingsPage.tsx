@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Check, Loader2, X } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 
 import { useCurrentUser } from '@/features/auth/hooks/use-auth'
 import type { User } from '@/features/auth/types'
@@ -219,7 +219,12 @@ function Preferences({ user, initialSection }: { user: User; initialSection: Tab
             I'm growing on <span className="inline-block text-[#331400]">Grow with Abio</span>.
           </p>
         </div>
-        <BusinessAccess user={user} />
+        <div className="flex flex-wrap items-center gap-x-5">
+          <BusinessAccess user={user} />
+          <Link to="/business/dashboard" className={`inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-foreground hover:underline ${focus}`}>
+            Preview business dashboard <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
       </Section>
 
       <Section id="privacy" index="02" label="Privacy">

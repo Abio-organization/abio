@@ -39,6 +39,7 @@ import { Route as DashboardStoreRouteImport } from './routes/dashboard/store'
 import { Route as DashboardStatisticsRouteImport } from './routes/dashboard/statistics'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
 import { Route as DashboardAppearanceRouteImport } from './routes/dashboard/appearance'
+import { Route as BusinessDashboardRouteImport } from './routes/business_.dashboard'
 import { Route as AuthSignUpRouteImport } from './routes/auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
@@ -196,6 +197,11 @@ const DashboardAppearanceRoute = DashboardAppearanceRouteImport.update({
   path: '/appearance',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const BusinessDashboardRoute = BusinessDashboardRouteImport.update({
+  id: '/business_/dashboard',
+  path: '/business/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthSignUpRoute = AuthSignUpRouteImport.update({
   id: '/auth/sign-up',
   path: '/auth/sign-up',
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/business/dashboard': typeof BusinessDashboardRoute
   '/dashboard/appearance': typeof DashboardAppearanceRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/statistics': typeof DashboardStatisticsRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/business/dashboard': typeof BusinessDashboardRoute
   '/dashboard/appearance': typeof DashboardAppearanceRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/statistics': typeof DashboardStatisticsRoute
@@ -318,6 +326,7 @@ export interface FileRoutesById {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/business_/dashboard': typeof BusinessDashboardRoute
   '/dashboard/appearance': typeof DashboardAppearanceRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/statistics': typeof DashboardStatisticsRoute
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/business/dashboard'
     | '/dashboard/appearance'
     | '/dashboard/settings'
     | '/dashboard/statistics'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/business/dashboard'
     | '/dashboard/appearance'
     | '/dashboard/settings'
     | '/dashboard/statistics'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/business_/dashboard'
     | '/dashboard/appearance'
     | '/dashboard/settings'
     | '/dashboard/statistics'
@@ -471,6 +483,7 @@ export interface RootRouteChildren {
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
+  BusinessDashboardRoute: typeof BusinessDashboardRoute
   OrdersIdRoute: typeof OrdersIdRoute
   StoreSlugRoute: typeof StoreSlugRoute
   StoreCartRoute: typeof StoreCartRoute
@@ -692,6 +705,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAppearanceRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/business_/dashboard': {
+      id: '/business_/dashboard'
+      path: '/business/dashboard'
+      fullPath: '/business/dashboard'
+      preLoaderRoute: typeof BusinessDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/sign-up': {
       id: '/auth/sign-up'
       path: '/auth/sign-up'
@@ -801,6 +821,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
+  BusinessDashboardRoute: BusinessDashboardRoute,
   OrdersIdRoute: OrdersIdRoute,
   StoreSlugRoute: StoreSlugRoute,
   StoreCartRoute: StoreCartRoute,

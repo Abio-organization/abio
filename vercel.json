@@ -1,9 +1,24 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
+  "functions": {
+    "api/personal-share.js": {
+      "includeFiles": "{dist/index.html,public/Abio-logo.png,src/assets/fonts/Satoshi-Bold.otf}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/:slug((?!(?:api|assets|auth|business|checkout|contact-us|dashboard|onboarding|orders|pricing|privacy-policy|store|template|terms-and-condition|themes|index\\.html|favicon\\.ico|robots\\.txt|sitemap\\.xml|sw\\.js|version\\.json|manifest\\.webmanifest|registerSW\\.js|Abio-logo\\.png)/?$)[a-zA-Z0-9._-]{1,64})",
+      "has": [{ "type": "host", "value": "abio.site" }],
+      "destination": "/api/personal-share?slug=:slug"
+    },
+    {
+      "source": "/((?!api/|assets/|index\\.html$).*)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
-      "source": "/((?!assets/).*)",
+      "source": "/((?!api/|assets/).*)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
     },
     {

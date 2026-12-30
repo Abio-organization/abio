@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, Plus, X } from "lucide-react";
+import { ArrowUpRight, Pencil, Plus, X } from "lucide-react";
 
 import {
   Dialog,
@@ -16,7 +16,7 @@ import { Switch } from "@/shared/components/ui/switch";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
 import { toast } from "@/shared/lib/toast";
 
-import { useCreateLink, useUpdateLink } from "@/features/links";
+import { useCreateLink, useUpdateLink, type Link } from "@/features/links";
 import { LINK_PLATFORM_OPTIONS } from "@/features/links/platforms";
 import {
   buildPlatformUrl,
@@ -312,10 +312,25 @@ const inputClass =
 const actionClass =
   "ab-link-action rounded-none border-2 border-black bg-primary font-[735] tracking-[-.02em] text-primary-foreground shadow-[6px_6px_0_#000] focus-visible:border-black focus-visible:ring-0 disabled:opacity-100";
 
-export function AddLinkDialog() {
+type LinkDraft = Pick<Link, "title" | "url" | "platform" | "isVisible">;
+
+interface AddLinkDialogProps {
+  staff?: {
+    audience: string;
+    initial?: LinkDraft;
+    disabled: boolean;
+    save: (draft: LinkDraft) => Promise<void>;
+  };
+}
+
+export function AddLinkDialog({ staff }: AddLinkDialogProps) {
+  const initial = staff?.initial;
+  const [staffSaving, setStaffSaving] = useState(false);
+  const [staffError, setStaffError] = useState("");
+
   const createMutation = useCreateLink();
   const updateMutation = useUpdateLink();
-  const saving = createMutation.isPending || updateMutation.isPending;
+  const saving = staffSaving || createMutation.isPending || updateMutation.isPending;
 
   const [open, setOpen] = useState(false);
   const [added, setAdded] = useState(false);
@@ -351,10 +366,14 @@ export function AddLinkDialog() {
   const reset = () => {
     setAdded(false);
     setSubmitted(false);
-    setUrl("");
-    setTypedTitle(null);
-    setChoice({ manual: false });
-    setIsVisible(true);
+    setStaffError("");
+    setUrl(initial?.url ?? "");
+    setTypedTitle(initial?.title ?? null);
+    setChoice({
+      current: initial && LINK_PLATFORM_OPTIONS.find((o) => o.value === initial.platform),
+      manual: !!initial,
+    });
+    setIsVisible(initial?.isVisible ?? true);
   };
 
   const choose = (option?: Option, manual = true) => {
@@ -400,7 +419,7 @@ export function AddLinkDialog() {
     else helper = "We'll link to this " + selected.label + " account.";
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving || added || applyQuickLink()) return;
     setSubmitted(true);
@@ -430,6 +449,22 @@ export function AddLinkDialog() {
 
     // A late response must not replace a draft opened after Escape.
     const session = openSession.current;
+    // A business link belongs only to the selected staff audience.
+    if (staff) {
+      setStaffSaving(true);
+      setStaffError("");
+      try {
+        await staff.save({ title: title.trim(), url: normalizedUrl, platform, isVisible });
+        if (openSession.current === session) setAdded(true);
+      } catch (error) {
+        if (openSession.current === session) {
+          setStaffError(error instanceof Error ? error.message : "Could not save this link. Try again.");
+        }
+      } finally {
+        setStaffSaving(false);
+      }
+      return;
+    }
     createMutation.mutate(
       { title: title.trim(), url: normalizedUrl, platform },
       {
@@ -475,17 +510,39 @@ export function AddLinkDialog() {
         setOpen(next);
       }}
     >
-      <DialogTrigger
-        render={
-          <button
-            type="button"
-            className="flex w-full items-center justify-center gap-2 bg-transparent px-8 py-3 text-sm font-semibold text-[#331400] hover:bg-[#331400]/5 dark:bg-transparent dark:text-[#FED45C] dark:hover:bg-white/5 md:bg-[#331400] md:px-0 md:text-[#FED45C] md:shadow-[4px_4px_0px_0px_#000000] md:hover:bg-[#4a2c1a] md:dark:bg-[#FED45C] md:dark:text-[#331400]"
-          />
-        }
-      >
-        <Plus className="h-4 w-4" />
-        Add link
-      </DialogTrigger>
+      {staff ? (
+        <DialogTrigger
+          disabled={staff.disabled}
+          aria-label={initial ? "Edit " + initial.title : "Add link"}
+          className={cn(
+            "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50",
+            initial
+              ? "size-11 text-muted-foreground hover:bg-muted sm:size-8"
+              : "h-11 bg-zinc-900 px-4 text-white hover:opacity-85 sm:h-8.5 dark:bg-foreground dark:text-background",
+          )}
+        >
+          {initial ? (
+            <Pencil size={15} />
+          ) : (
+            <>
+              <Plus size={16} />
+              Add link
+            </>
+          )}
+        </DialogTrigger>
+      ) : (
+        <DialogTrigger
+          render={
+            <button
+              type="button"
+              className="flex w-full items-center justify-center gap-2 bg-transparent px-8 py-3 text-sm font-semibold text-[#331400] hover:bg-[#331400]/5 dark:bg-transparent dark:text-[#FED45C] dark:hover:bg-white/5 md:bg-[#331400] md:px-0 md:text-[#FED45C] md:shadow-[4px_4px_0px_0px_#000000] md:hover:bg-[#4a2c1a] md:dark:bg-[#FED45C] md:dark:text-[#331400]"
+            />
+          }
+        >
+          <Plus className="h-4 w-4" />
+          Add link
+        </DialogTrigger>
+      )}
 
       <DialogContent
         showCloseButton={false}
@@ -495,11 +552,7 @@ export function AddLinkDialog() {
         <style>{modalStyles}</style>
         <div className="ab-link-stage relative isolate grid min-h-0 flex-1 grid-cols-1 place-items-center overflow-hidden bg-primary-foreground">
           {choice.previous !== undefined && <WordWall option={choice.previous ?? undefined} />}
-          <WordWall
-            key={platform ?? "empty"}
-            option={selected}
-            entering={choice.previous !== undefined}
-          />
+          <WordWall key={platform ?? "empty"} option={selected} entering={choice.previous !== undefined} />
           <div
             className="ab-link-bar absolute right-2.5 left-5 z-10 flex items-center justify-between"
             style={{ color: ink }}
@@ -510,7 +563,7 @@ export function AddLinkDialog() {
               className="m-0 text-[22px] leading-[1.2] font-[740] tracking-[-.035em] normal-case outline-none"
               style={{ WebkitTextStroke: "4px " + surface, paintOrder: "stroke fill" }}
             >
-              {added ? "Link added" : "Add Link"}
+              {initial ? (added ? "Link updated" : "Edit link") : added ? "Link added" : "Add Link"}
             </DialogTitle>
             <DialogClose
               aria-label="Close"
@@ -545,18 +598,13 @@ export function AddLinkDialog() {
                 {previewHandle(url, parsed, platform)}
               </span>
             </div>
-            <ArrowUpRight
-              size={25}
-              strokeWidth={2.1}
-              className="shrink-0 text-black"
-              aria-hidden="true"
-            />
+            <ArrowUpRight size={25} strokeWidth={2.1} className="shrink-0 text-black" aria-hidden="true" />
             {(added || !isVisible) && (
               <span
                 key={added ? "saved" : "hidden"}
                 className="ab-link-sticker absolute -top-[21px] right-2 border-2 border-black bg-primary px-[13px] py-[5px] text-sm leading-5 font-[770] tracking-[-.02em] text-black shadow-[3px_3px_0_#000]"
               >
-                {isVisible ? "Live" : "Hidden"}
+                {isVisible ? (staff ? "Visible" : "Live") : "Hidden"}
               </span>
             )}
           </div>
@@ -573,30 +621,36 @@ export function AddLinkDialog() {
                   tabIndex={-1}
                   className="text-[27px] leading-[1.15] font-[750] tracking-[-.05em] outline-none"
                 >
-                  {isVisible ? "It's on your page." : "Saved for later."}
+                  {isVisible
+                    ? staff
+                      ? "Staff preview updated."
+                      : "It's on your page."
+                    : "Saved for later."}
                 </h3>
                 <p className="mt-[9px] text-[15px] leading-[1.4] text-[#6b5243]">
                   {isVisible
-                    ? "People can tap it right now."
+                    ? staff
+                      ? "Visible on " + staff.audience + "."
+                      : "People can tap it right now."
                     : "Turn on Visible whenever you want people to see it."}
                 </p>
               </div>
               <div className="flex gap-[13px]">
-                <Button
-                  type="button"
-                  className={cn(actionClass, "h-[54px] flex-[1.35] bg-white text-base")}
-                  onClick={() => {
-                    heading.current?.focus({ preventScroll: true });
-                    reset();
-                    requestAnimationFrame(() => address.current?.focus({ preventScroll: true }));
-                  }}
-                >
-                  Add another
-                </Button>
+                {!initial && (
+                  <Button
+                    type="button"
+                    className={cn(actionClass, "h-[54px] flex-[1.35] bg-white text-base")}
+                    onClick={() => {
+                      heading.current?.focus({ preventScroll: true });
+                      reset();
+                      requestAnimationFrame(() => address.current?.focus({ preventScroll: true }));
+                    }}
+                  >
+                    Add another
+                  </Button>
+                )}
                 <DialogClose
-                  render={
-                    <Button type="button" className={cn(actionClass, "h-[54px] flex-1 text-base")} />
-                  }
+                  render={<Button type="button" className={cn(actionClass, "h-[54px] flex-1 text-base")} />}
                 >
                   Done
                 </DialogClose>
@@ -662,7 +716,11 @@ export function AddLinkDialog() {
                     Visible
                   </label>
                   <p id={uid + "-note"} className={cn(captionClass, "mt-1")}>
-                    {isVisible ? "Anyone on your page can tap it" : "Saved, but only you can see it"}
+                    {staff
+                      ? (isVisible ? "Show on " : "Hide on ") + staff.audience
+                      : isVisible
+                        ? "Anyone on your page can tap it"
+                        : "Saved, but only you can see it"}
                   </p>
                 </div>
                 <Switch
@@ -675,12 +733,17 @@ export function AddLinkDialog() {
                   className="h-11 w-[76px] border-2 border-primary-foreground bg-white p-1 duration-200 focus-visible:ring-0 data-[checked]:bg-primary-foreground [&_[data-slot=switch-thumb]]:size-8 [&_[data-slot=switch-thumb]]:translate-x-0 [&_[data-slot=switch-thumb]]:bg-primary-foreground [&_[data-slot=switch-thumb]]:shadow-none [&[data-checked]_[data-slot=switch-thumb]]:translate-x-8 [&[data-checked]_[data-slot=switch-thumb]]:bg-primary"
                 />
               </div>
+              {staffError && (
+                <p className="text-sm text-destructive" role="alert">
+                  {staffError}
+                </p>
+              )}
               <Button
                 type="submit"
                 disabled={saving}
                 className={cn(actionClass, "h-[58px] w-full text-lg")}
               >
-                {saving ? "Adding..." : "Add Link"}
+                {initial ? (saving ? "Saving..." : "Save changes") : saving ? "Adding..." : "Add Link"}
               </Button>
             </form>
           )}

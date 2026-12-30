@@ -7,6 +7,13 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import {
+  linksForProfile,
+  validProfileLink,
+  type ProfileLink,
+} from './src/features/business/api/profile-links.ts'
+import { validAppearance, type StaffAppearance } from './src/features/business/api/profile-appearance.ts'
+import { sample } from './src/features/business/api/business-preview.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -29,6 +36,79 @@ function emitVersionFile(): Plugin {
   }
 }
 
+// One in-memory sample workspace for localhost testing. Excluded from production.
+function staffPreview(): Plugin {
+  let { company, subdomain } = sample
+  let profileLinks: ProfileLink[] = []
+  let appearance: StaffAppearance | undefined
+  return {
+    name: 'abio-local-staff',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__abio_demo', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store')
+        const end = (code: number) => {
+          res.statusCode = code
+          res.end()
+        }
+        const host = req.headers.host?.toLowerCase() ?? ''
+        const hostname = host.replace(/:\d+$/, '')
+        if (req.method === 'PUT' && req.url === '/workspace') {
+          if (
+            !['localhost', '127.0.0.1', '[::1]'].includes(hostname) ||
+            !['http://' + host, 'https://' + host].includes(req.headers.origin ?? '') ||
+            req.headers['content-type'] !== 'application/json'
+          )
+            return end(403)
+          try {
+            let body = ''
+            req.setEncoding('utf8')
+            for await (const chunk of req) {
+              body += chunk
+              if (body.length > 1024 * 1024) return end(413)
+            }
+            const next = JSON.parse(body)
+            if (
+              typeof next.company !== 'string' ||
+              !next.company.trim() ||
+              next.company.length > 64 ||
+              typeof next.subdomain !== 'string' ||
+              !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(next.subdomain)
+            )
+              return end(400)
+            const links: unknown = next.profileLinks ?? []
+            if (!Array.isArray(links) || !links.every(validProfileLink)) return end(400)
+            if (next.appearance !== undefined && !validAppearance(next.appearance)) return end(400)
+            appearance = next.appearance
+            profileLinks = links.filter((link) => link.isVisible)
+            company = next.company.trim()
+            subdomain = next.subdomain
+            return end(204)
+          } catch {
+            return end(400)
+          }
+        }
+        if (req.method !== 'GET' || hostname !== subdomain + '.localhost') return end(404)
+        const handle = req.url?.match(/^\/staff\/([a-z0-9-]+)$/)?.[1]
+        const member = sample.staff.find(
+          (person) => person.handle === handle && person.status === 'Active',
+        )
+        if (!member) return end(404)
+        res.setHeader('Content-Type', 'application/json')
+        res.end(
+          JSON.stringify({
+            company,
+            appearance,
+            name: member.name,
+            department: member.department,
+            links: linksForProfile(profileLinks, member.handle),
+          }),
+        )
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   define: {
@@ -36,6 +116,7 @@ export default defineConfig({
   },
   plugins: [
     emitVersionFile(),
+    staffPreview(),
     tanstackRouter({
       target: 'react',
       autoCodeSplitting: true,
