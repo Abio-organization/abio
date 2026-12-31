@@ -8,7 +8,7 @@
   "rewrites": [
     {
       "source": "/:slug((?!(?:api|assets|auth|business|checkout|contact-us|dashboard|onboarding|orders|pricing|privacy-policy|store|template|terms-and-condition|themes|index\\.html|favicon\\.ico|robots\\.txt|sitemap\\.xml|sw\\.js|version\\.json|manifest\\.webmanifest|registerSW\\.js|Abio-logo\\.png)/?$)[a-zA-Z0-9._-]{1,64})",
-      "has": [{ "type": "host", "value": "abio.site" }],
+      "has": [{ "type": "host", "value": "www.abio.site" }],
       "destination": "/api/personal-share?slug=:slug"
     },
     {

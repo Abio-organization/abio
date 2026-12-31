@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { createElement as h } from 'react'
 import { ImageResponse } from '@vercel/og'
 
-const origin = 'https://abio.site'
+const origin = 'https://www.abio.site'
 const reserved = new Set(
   'api assets auth business checkout contact-us dashboard onboarding orders pricing privacy-policy store template terms-and-condition themes'.split(
     ' ',
@@ -250,7 +250,14 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store')
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end()
   const host = (req.headers.host || '').toLowerCase().split(':')[0]
-  if (host !== 'abio.site' && host !== 'localhost' && host !== '127.0.0.1') return res.status(404).end()
+ if (
+  host !== 'www.abio.site' &&
+  host !== 'abio.site' &&
+  host !== 'localhost' &&
+  host !== '127.0.0.1'
+) {
+  return res.status(404).end()
+}
   const image = req.query.slug === undefined && req.query.image === '1'
   const slug = image ? req.query.username : req.query.slug
   const valid =
