@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { useCartStore, itemKey } from "@/features/store/store/cart-store";
+import { canOrder, restriction } from "@/features/store/lib/product-access";
 import { useCatalog } from "@/features/store/catalog";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
 import {
@@ -32,6 +33,7 @@ type Line = {
   busy?: boolean;
   removing?: boolean;
   warning?: boolean;
+  restricted?: string | null;
   onChange: (quantity: number) => void;
   onRemove: () => void;
 };
@@ -79,7 +81,7 @@ function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
                   <button
                     className="ico"
                     aria-label="Decrease quantity"
-                    disabled={l.busy || l.quantity <= 1}
+                    disabled={l.busy || !!l.restricted || l.quantity <= 1}
                     onClick={() => l.onChange(l.quantity - 1)}
                   >
                     <Minus className="ic" />
@@ -88,7 +90,7 @@ function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
                   <button
                     className="ico"
                     aria-label="Increase quantity"
-                    disabled={l.busy || l.quantity >= 99}
+                    disabled={l.busy || !!l.restricted || l.quantity >= 99}
                     onClick={() => l.onChange(l.quantity + 1)}
                   >
                     <Plus className="ic" />
@@ -103,11 +105,17 @@ function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
                   <Trash2 className="ic" />
                 </button>
               </div>
-              {l.warning && (
+              {l.restricted ? (
                 <p role="alert">
-                  Unavailable or insufficient stock. Reduce the quantity or
-                  remove this item.
+                  {l.restricted}. Remove this item to continue.
                 </p>
+              ) : (
+                l.warning && (
+                  <p role="alert">
+                    Unavailable or insufficient stock. Reduce the quantity or
+                    remove this item.
+                  </p>
+                )
               )}
             </div>
           </article>
@@ -125,7 +133,11 @@ function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
           }`}
         >
           <div className="aspect-square overflow-hidden bg-[#f4f4f4]">
-            <img alt="" src={l.image} className="h-full w-full object-contain" />
+            <img
+              alt=""
+              src={l.image}
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <div className="flex min-w-0 flex-col gap-1">
@@ -156,7 +168,7 @@ function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
                 <button
                   className={STEP_BTN}
                   aria-label="Decrease quantity"
-                  disabled={l.busy || l.quantity <= 1}
+                  disabled={l.busy || !!l.restricted || l.quantity <= 1}
                   onClick={() => l.onChange(l.quantity - 1)}
                 >
                   <Minus size={18} />
@@ -167,7 +179,7 @@ function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
                 <button
                   className={STEP_BTN}
                   aria-label="Increase quantity"
-                  disabled={l.busy || l.quantity >= 99}
+                  disabled={l.busy || !!l.restricted || l.quantity >= 99}
                   onClick={() => l.onChange(l.quantity + 1)}
                 >
                   <Plus size={18} />
@@ -186,17 +198,21 @@ function CartLines({ lines, page }: { lines: Line[]; page?: boolean }) {
               </button>
             </div>
 
-            {l.warning && (
-              <p
-                role="alert"
-                className="mt-3 flex items-start gap-2 border-l-4 border-[#331400] bg-[#ffd559]/40 p-3 text-sm font-medium leading-snug"
-              >
-                <AlertTriangle size={18} className="mt-px shrink-0" />
-                <span>
-                  Unavailable or insufficient stock. Reduce the quantity or
-                  remove this item.
-                </span>
-              </p>
+            {l.restricted ? (
+              <p role="alert">{l.restricted}. Remove this item to continue.</p>
+            ) : (
+              l.warning && (
+                <p
+                  role="alert"
+                  className="mt-3 flex items-start gap-2 border-l-4 border-[#331400] bg-[#ffd559]/40 p-3 text-sm font-medium leading-snug"
+                >
+                  <AlertTriangle size={18} className="mt-px shrink-0" />
+                  <span>
+                    Unavailable or insufficient stock. Reduce the quantity or
+                    remove this item.
+                  </span>
+                </p>
+              )
             )}
           </div>
         </article>
@@ -393,6 +409,7 @@ function GuestCart({ page }: { page?: boolean }) {
     key: itemKey(i),
     image: v?.mainImage || p?.defaultImage || "/icons/A.bio.svg",
     name: p?.name ?? "Unavailable product",
+    restricted: restriction(p ?? { id: i.productId }),
     color: v?.name ?? i.preferredColor ?? "Custom",
     notes: i.customUsername ? [i.customUsername] : undefined,
     quantity: i.quantity,
@@ -410,10 +427,19 @@ function GuestCart({ page }: { page?: boolean }) {
         count={count}
         note={`${DELIVERY_SUMMARY}. Prices and stock are checked after sign-in.`}
         action={
-          <Link to="/checkout" className={page ? PAGE_CTA : checkoutClass}>
-            Sign in to checkout
-            {page && <ArrowRight size={18} />}
-          </Link>
+          viewLines.some((line) => line.restricted) ? (
+            <button
+              className={page ? PAGE_CTA_DISABLED : checkoutDisabledClass}
+              disabled
+            >
+              Update your cart to continue
+            </button>
+          ) : (
+            <Link to="/checkout" className={page ? PAGE_CTA : checkoutClass}>
+              Sign in to checkout
+              {page && <ArrowRight size={18} />}
+            </Link>
+          )
         }
       />
     </section>
@@ -454,8 +480,9 @@ function AccountCart({ page }: { page?: boolean }) {
             key={itemKey(i)}
             className="my-3 border border-[#331400]/10 p-3 text-sm dark:border-[#F5EEE4]/10"
           >
-            Saved selection: {i.colorName ?? i.customUsername ?? "Custom card"}{" "}
-            × {i.quantity}{" "}
+            {catalog.data?.find((p) => p.id === i.productId)?.name ??
+              "Saved selection"}{" "}
+            · {i.colorName ?? i.customUsername ?? "Custom card"} × {i.quantity}{" "}
             <button
               className="mt-2 border border-[#331400]/20 px-3 py-2 text-xs font-semibold text-[#331400] hover:bg-[#331400]/5 dark:border-[#F5EEE4]/20 dark:text-[#F5EEE4] dark:hover:bg-white/5"
               onClick={() => {
@@ -476,6 +503,7 @@ function AccountCart({ page }: { page?: boolean }) {
   const cart = query.data!;
   const blocked = cart.items.some(
     (i) =>
+      !canOrder(i.product) ||
       !i.product.active ||
       (i.product.type === "standard" &&
         (!i.variant?.active || i.quantity > i.variant.stockQty)),
@@ -489,6 +517,7 @@ function AccountCart({ page }: { page?: boolean }) {
       catalog.data?.find((p) => p.id === i.product.id)?.defaultImage ||
       "/icons/A.bio.svg",
     name: i.product.name,
+    restricted: restriction(i.product),
     color: i.variant?.colorName ?? i.preferredColor ?? "Custom",
     notes: [i.customUsername, i.instructions].filter(Boolean) as string[],
     quantity: i.quantity,

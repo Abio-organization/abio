@@ -1,7 +1,9 @@
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LockKeyhole, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SaveProduct, Swatches } from "./ProductCard";
 import { useStoreSession, priceLabel } from "../store/storefront";
+import { accessFor, canOrder } from "../lib/product-access";
+import { QuoteRequest } from "./QuoteRequest";
 import { getProductPrice } from "../lib/pricing";
 import type { Product } from "../types";
 import { AcardStudio } from "./AcardStudio";
@@ -43,7 +45,7 @@ export function ProductModal({
   }, [onClose, inline]);
 
   const content =
-    product.type === "custom" ? (
+    product.type === "custom" && canOrder(product) ? (
       <AcardStudio products={[product]} onAdded={onAdded} />
     ) : (
       <StandardProduct product={product} onAdded={onAdded} />
@@ -80,6 +82,7 @@ function StandardProduct({
   );
   const [imgIdx, setImgIdx] = useState(0);
   const activeColor = product.colors?.[variantIdx];
+  const access = accessFor(product);
   const price = getProductPrice(product, activeColor);
   // Gallery = product images + (front, back) card faces when preview is enabled
   const preview = product.metadata?.preview;
@@ -213,10 +216,17 @@ function StandardProduct({
       </div>
       <div className="itemText">
         <div className="overline">
-          {product.badge || product.tagline || "Ready-made"}
+          {access === "locked"
+            ? "Locked"
+            : access === "business"
+              ? "Business only"
+              : product.badge || product.tagline || "Ready-made"}
         </div>
         <h1 className="display">{product.name}</h1>
-        <div className="item-price">{priceLabel(price)}</div>
+        {access === "retail" && (
+          <div className="item-price">{priceLabel(price)}</div>
+        )}
+        {access !== "retail" && product.tagline && <p>{product.tagline}</p>}
         {product.description && <p>{product.description}</p>}
         {!!product.colors?.length && (
           <div className="group">
@@ -228,12 +238,20 @@ function StandardProduct({
             />
           </div>
         )}
-        <PurchasePanel
-          key={activeColor?.id}
-          product={product}
-          activeColor={activeColor}
-          onAdded={onAdded}
-        />
+        {access === "locked" ? (
+          <button type="button" className="cta wide" disabled>
+            <LockKeyhole size={17} aria-hidden="true" /> Locked · Coming soon
+          </button>
+        ) : access === "business" ? (
+          <QuoteRequest productName={product.name} />
+        ) : (
+          <PurchasePanel
+            key={activeColor?.id}
+            product={product}
+            activeColor={activeColor}
+            onAdded={onAdded}
+          />
+        )}
       </div>
     </div>
   );

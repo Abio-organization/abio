@@ -1,11 +1,21 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, Plus, Loader2, Pencil } from "lucide-react";
+import {
+  ArrowUpRight,
+  Heart,
+  LockKeyhole,
+  Plus,
+  Loader2,
+  Pencil,
+} from "lucide-react";
 import { addToCart } from "@/features/commerce/cart-actions";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
 import { toast } from "@/shared/lib/toast";
-import { hasPriceRange, lowestPrice, typeLabels } from "../lib/catalog-filters";
+import { accessFor } from "../lib/product-access";
+import { hasPriceRange, lowestPrice } from "../lib/catalog-filters";
 import {
+  categoryOf,
+  categoryTitles,
   priceLabel,
   useFavourites,
   useStoreSession,
@@ -74,6 +84,8 @@ export function ProductCard({
   const selected =
     colors.find((c) => c.id === selectedId) ??
     (colors.length === 1 ? colors[0] : undefined);
+  const access = accessFor(product);
+  const retail = access === "retail";
   const custom = product.type === "custom";
   const sold =
     !custom &&
@@ -81,7 +93,7 @@ export function ProductCard({
   const image =
     selected?.mainImage || product.defaultImage || "/icons/A.bio.svg";
   const add = async (color: ProductColor) => {
-    if (saving || color.stockQty < 1) return;
+    if (!retail || saving || color.stockQty < 1) return;
     setSaving(true);
     try {
       await addToCart(
@@ -106,7 +118,20 @@ export function ProductCard({
     if (selected) void add(selected);
     else setNeedsColor(true);
   };
-  const badge = sold ? "Out of stock" : product.badge;
+  const badge =
+    access === "locked"
+      ? "Locked"
+      : access === "business"
+        ? "Business only"
+        : sold
+          ? "Out of stock"
+          : product.badge || "Available";
+  const action =
+    access === "business"
+      ? "Get quote"
+      : access === "locked"
+        ? "Details"
+        : "View";
   return (
     <article className={"product " + (view === "list" ? "line-product" : "")}>
       <div className="stage">
@@ -118,9 +143,12 @@ export function ProductCard({
         >
           <img loading="lazy" className="shot" alt={product.name} src={image} />
         </button>
-        {badge && <span className="flag">{badge}</span>}
+        <span className="flag">
+          {access === "locked" && <LockKeyhole size={13} aria-hidden="true" />}
+          {badge}
+        </span>
         <SaveProduct product={product} />
-        {!sold && (
+        {retail && !sold && (
           <button
             type="button"
             disabled={saving}
@@ -141,33 +169,41 @@ export function ProductCard({
         )}
       </div>
       <div className="product-copy">
-        <button type="button" className="product-main" onClick={onClick}>
-          <span className="product-foot">
-            <span>{product.name}</span>
-            <span className="price">
-              {!selected && hasPriceRange(product) ? "From " : ""}
-              {priceLabel(selected?.price ?? lowestPrice(product))}
-            </span>
+        <div className="product-foot">
+          <button type="button" className="catalog-name" onClick={onClick}>
+            {product.name}
+          </button>
+          {colors.length > 1 && (
+            <Swatches
+              colors={colors}
+              value={selected?.id}
+              choose={(c) => {
+                select(product.id, c.id);
+                if (retail && needsColor && c.stockQty > 0) void add(c);
+              }}
+            />
+          )}
+        </div>
+        <div className="catalog-action">
+          <span>
+            {access === "locked"
+              ? categoryTitles[categoryOf(product)]
+              : access === "business"
+                ? "Bulk pricing"
+                : `${!selected && hasPriceRange(product) ? "From " : ""}${priceLabel(selected?.price ?? lowestPrice(product))}`}
           </span>
-          <span className="desc">
-            {product.tagline || typeLabels[product.type]}
-            {selected && " · " + selected.name}
-          </span>
-        </button>
-        {needsColor && (
+          <button
+            type="button"
+            onClick={onClick}
+            aria-label={`${action} · ${product.name}`}
+          >
+            {action} <ArrowUpRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+        {retail && needsColor && (
           <div className="pick-note" role="status">
             Pick a colour to add
           </div>
-        )}
-        {colors.length > 1 && (
-          <Swatches
-            colors={colors}
-            value={selected?.id}
-            choose={(c) => {
-              select(product.id, c.id);
-              if (needsColor && c.stockQty > 0) void add(c);
-            }}
-          />
         )}
       </div>
     </article>

@@ -1,3 +1,4 @@
+import { requireRetail } from '@/features/store/lib/product-access'
 import axios from 'axios'
 import { commerce, type CartLine } from './api'
 import { itemKey, useCartStore } from '@/features/store/store/cart-store'
@@ -17,6 +18,7 @@ const pending = new Map<string, Promise<void>>()
 async function reconcile(userId: string) {
   await useCartStore.persist.rehydrate()
   for (const item of [...useCartStore.getState().items]) {
+    requireRetail(item.productId)
     const key = itemKey(item)
     const journalKey = `cart-sync:${userId}:${key}`
     let cart = await commerce.cart()

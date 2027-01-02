@@ -32,6 +32,7 @@ import {
 import { useCartCount } from "../store/cart-store";
 import {
   categoryOf,
+  matchesCategory,
   categoryTitles,
   initialBrowse,
   priceLabel,
@@ -51,7 +52,8 @@ import {
 import { FilterPanel, ViewToggle } from "./ProductFilters";
 import { ProductSearch } from "./ProductSearch";
 import { StoreDrawer, StoreHeader } from "./StoreHeader";
-import { StorePromos, StoreHero } from "./StoreHero";
+import { StoreHero } from "./StoreHero";
+import { canOrder, restriction } from "../lib/product-access";
 import { AcardStudio } from "./AcardStudio";
 import "./storefront.css";
 
@@ -107,7 +109,9 @@ function StoreContent({
     queryFn: () => commerce.cart(),
     enabled: !!userId,
   });
-  const isStudio = detail?.studio || detail?.product?.type === "custom";
+  const isStudio =
+    detail?.studio ||
+    (detail?.product?.type === "custom" && canOrder(detail.product));
   const [mobilePreview, setMobilePreview] = useState(false);
   const previewControl = isStudio ? (
     <button
@@ -138,13 +142,13 @@ function StoreContent({
     (c) =>
       c === "all" ||
       c === "custom" ||
-      products.some((p) => categoryOf(p) === c),
+      products.some((p) => matchesCategory(p, c)),
   );
   const scope = useMemo(
     () =>
       category === "all"
         ? products
-        : products.filter((p) => categoryOf(p) === category),
+        : products.filter((p) => matchesCategory(p, category)),
     [products, category],
   );
   const results = useMemo(
@@ -154,8 +158,8 @@ function StoreContent({
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const count = activeFilterCount(filters);
-  const filtered = !!(count || search.trim() || category !== "all");
-  const top = !filtered && current === 1;
+  const filtered = !!(count || search.trim());
+  const top = !filtered && category === "all" && current === 1;
   const featured = products.filter((p) => p.badge).slice(0, 4);
   const saved = products.filter((p) => ids.includes(p.id));
   const storeRoute =
@@ -210,11 +214,6 @@ function StoreContent({
       onAdded={openBag}
     />
   );
-  const heading = search.trim()
-    ? "Results"
-    : category === "all"
-      ? "Shop the lineup"
-      : categoryTitles[category];
   const searchResults = browseProducts(
     products,
     search,
@@ -222,7 +221,11 @@ function StoreContent({
     "featured",
   );
   return (
-    <div className={"ab-store" + (embedded ? " inDash" : "")}>
+    <div
+      className={
+        "ab-store" + (embedded ? " inDash" : "") + (detail ? "" : " hardware")
+      }
+    >
       <StoreHeader
         embedded={embedded}
         cartCount={guestCount + (account.data?.itemCount ?? 0)}
@@ -268,7 +271,7 @@ function StoreContent({
           </div>
           {detail.studio ? (
             <AcardStudio
-              products={products.filter((p) => p.type === "custom")}
+              products={products.filter((p) => matchesCategory(p, "custom"))}
               loading={catalog.isPending}
               retry={catalog.isError ? () => void catalog.refetch() : undefined}
               onAdded={openBag}
@@ -287,8 +290,8 @@ function StoreContent({
         </div>
       ) : (
         <>
-          {top && <StoreHero onShopAll={showResults} onCustomise={studio} />}
-          <div className="wrap">
+          <div className="wrap hardware-wrap">
+            <StoreHero onCustomise={studio} />
             <section
               ref={ref}
               id="store-results"
@@ -296,7 +299,23 @@ function StoreContent({
               aria-labelledby="store-title"
             >
               <div className="catalog-title">
-                <h2 id="store-title">{heading}</h2>
+                <nav className="catalog-tabs" aria-label="Browse products">
+                  {categories
+                    .filter((key) => key !== "custom")
+                    .map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={category === key}
+                        onClick={() => {
+                          setBrowse({ ...initialBrowse, view, category: key });
+                          resetKey((v) => v + 1);
+                        }}
+                      >
+                        {categoryTitles[key]}
+                      </button>
+                    ))}
+                </nav>
                 <div className="tools">
                   <button
                     className={"control" + (count ? " on" : "")}
@@ -366,7 +385,6 @@ function StoreContent({
                 {grid(featured)}
               </section>
             )}
-            {top && <StorePromos onCustomise={studio} />}
           </div>
         </>
       )}
@@ -413,7 +431,9 @@ function StoreContent({
                   </span>
                   <span className="list-text">
                     <strong>{p.name}</strong>
-                    <small>{priceLabel(lowestPrice(p))}</small>
+                    <small>
+                      {restriction(p) ?? priceLabel(lowestPrice(p))}
+                    </small>
                   </span>
                 </button>
                 <button
@@ -512,11 +532,11 @@ function StoreContent({
             key={revision}
             filters={filters}
             colors={colorFacets(scope)}
-            typeCounts={{ all: products.length, ...typeCounts(products) }}
+            typeCounts={{ all: scope.length, ...typeCounts(scope) }}
             onChange={(next) =>
               setBrowse({
                 filters: next,
-                category: next.type !== filters.type ? "all" : category,
+                category,
               })
             }
           />

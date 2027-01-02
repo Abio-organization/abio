@@ -49,17 +49,21 @@ export function StoreHeader({
   const themeLabel =
     theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   const pages = (mobile: boolean) =>
-    categories.map((value) => (
-      <button
-        key={value}
-        aria-pressed={current === value}
-        className={`${mobile ? "choice" : ""} ${current === value ? "active" : ""}`}
-        onClick={() => onShop(value)}
-      >
-        {categoryTitles[value]}
-        {mobile && <ChevronRight className="ic" />}
-      </button>
-    ));
+    categories
+      .filter(
+        (value) => mobile || ["all", "cards", "gear", "custom"].includes(value),
+      )
+      .map((value) => (
+        <button
+          key={value}
+          aria-pressed={current === value}
+          className={`${mobile ? "choice" : ""} ${current === value ? "active" : ""}`}
+          onClick={() => onShop(value)}
+        >
+          {categoryTitles[value]}
+          {mobile && <ChevronRight className="ic" />}
+        </button>
+      ));
   return (
     <>
       {!embedded && (

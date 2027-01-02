@@ -2526,3 +2526,267 @@ body:has(.ab-commerce)::-webkit-scrollbar,
 .ab-store .custom-card > img.art ~ .card-marks {
   filter: drop-shadow(0 1px 2px #000b) drop-shadow(0 0 4px #0005);
 }
+
+/* Compact catalogue for both the public store and dashboard. */
+.ab-store .collection .products {
+  grid-template-columns: repeat(auto-fill, minmax(min(47%, 13rem), 1fr));
+  gap: 22px clamp(10px, 1.1vw, 16px);
+}
+.ab-store .collection .products .stage {
+  aspect-ratio: 5 / 4;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.ab-store .collection .products .shot[src="/icons/A.bio.svg"] {
+  padding: 18%;
+}
+.ab-store .collection .products .flag {
+  top: 7px;
+  left: 7px;
+  padding: 4px 6px;
+  font-size: 0.7rem;
+  max-width: calc(100% - 60px);
+}
+
+/* Product browsing only. Detail galleries and the studio keep their own layout. */
+.ab-store.hardware .navlinks {
+  display: none;
+}
+.ab-store.hardware .collection {
+  padding-top: 0;
+  scroll-margin-top: calc(var(--head) + 12px);
+}
+.ab-store .hardware-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 24px;
+  padding-block: clamp(26px, 3vw, 42px) 26px;
+}
+.ab-store .hardware-heading h1 {
+  font-size: clamp(2rem, 4.45vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.062em;
+  line-height: 1;
+}
+.ab-store .hardware-heading h1 span {
+  color: var(--accent) !important;
+}
+.ab-store .hardware-heading p {
+  grid-column: 1;
+  font-size: 0.95rem;
+  opacity: 0.76;
+}
+.ab-store .studio-link {
+  grid-area: 1 / 2 / 3 / 3;
+  background: var(--accent);
+  padding-inline: 18px;
+  color: #331400 !important;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.ab-store .studio-link svg,
+.ab-store .catalog-tabs [aria-pressed=true] svg,
+.ab-store .control.on svg {
+  color: inherit !important;
+}
+.ab-store.hardware .catalog-title {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.ab-store .catalog-tabs {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.ab-store .catalog-tabs button {
+  flex: none;
+  padding-inline: 15px;
+  background: var(--pale);
+  font-size: 0.875rem;
+  font-weight: 570;
+  white-space: nowrap;
+  outline-offset: -3px;
+}
+.ab-store .catalog-tabs [aria-pressed=true],
+.ab-store .collection .control.on {
+  background: var(--fg);
+  color: var(--bg) !important;
+}
+.ab-store .collection .control {
+  font-size: 0.875rem;
+  gap: 8px;
+  padding: 0 12px;
+}
+.ab-store .product .flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.3;
+  background: var(--bg);
+  font-weight: 600;
+}
+.ab-store .product .heart,
+.ab-store .product .quick {
+  background: var(--bg);
+}
+.ab-store .product .heart .ic,
+.ab-store .product .quick .ic {
+  width: 18px;
+  height: 18px;
+}
+.ab-store .product .heart {
+  top: 0;
+  right: 0;
+  background: transparent;
+}
+.ab-store .product .quick {
+  right: 6px;
+  bottom: 6px;
+}
+.ab-store .product .product-copy {
+  container-type: inline-size;
+}
+.ab-store .product .product-foot,
+.ab-store .product .catalog-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 6px;
+  flex-wrap: wrap;
+}
+.ab-store .product .product-foot {
+  margin-top: 4px;
+}
+.ab-store .product .catalog-name {
+  font-size: 1.125rem;
+  font-weight: 730;
+  letter-spacing: -0.04em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ab-store .product .colour-row {
+  margin: 0;
+}
+.ab-store .product .swatch {
+  width: 28px;
+}
+.ab-store .product .swatch i {
+  width: 16px;
+  height: 16px;
+}
+.ab-store .product .catalog-action {
+  font-size: 0.88rem;
+  margin-top: -4px;
+}
+.ab-store .catalog-action span {
+  opacity: 0.78;
+}
+.ab-store .product .catalog-action button {
+  min-height: 36px;
+  background: var(--pale);
+  font-size: 0.82rem;
+  gap: 6px;
+  padding: 0 11px;
+}
+.ab-store .badge,
+.ab-store .product button {
+  border-radius: 0;
+}
+@media (hover: hover) {
+  .ab-store .catalog-tabs button[aria-pressed=false]:hover,
+  .ab-store .catalog-action button:hover,
+  .ab-store .studio-link:hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+}
+@media (max-width: 1050px) {
+  .ab-store.hardware .catalog-title {
+    gap: 8px;
+  }
+  .ab-store .catalog-tabs {
+    flex: 1 1 0;
+  }
+  .ab-store .catalog-tabs button {
+    padding-inline: 12px;
+  }
+  .ab-store .catalog-title .tools {
+    margin: 0;
+    gap: 4px;
+  }
+}
+@media (max-width: 700px) {
+  .ab-store .hardware-heading {
+    gap: 9px;
+    padding-block: 20px 14px;
+  }
+  .ab-store .hardware-heading h1 {
+    font-size: clamp(1.55rem, 7.2vw, 2rem);
+  }
+  .ab-store .hardware-heading p {
+    grid-column: 1 / -1;
+    font-size: 0.85rem;
+  }
+  .ab-store .studio-link {
+    grid-area: 1 / 2;
+    gap: 4px;
+    padding-inline: 9px;
+    font-size: 0.78rem;
+  }
+  .ab-store .catalog-tabs {
+    flex-basis: 100%;
+  }
+  .ab-store .catalog-tabs button {
+    font-size: 0.8rem;
+  }
+  .ab-store.hardware .catalog-title {
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .ab-store .catalog-title .tools {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .ab-store .collection .control {
+    padding-inline: 0;
+  }
+  .ab-store .collection .control.on {
+    background: var(--pale);
+    color: var(--fg) !important;
+  }
+  .ab-store .product .flag {
+    font-size: 0.66rem;
+    gap: 3px;
+  }
+}
+@container (max-width: 195px) {
+  .ab-store .product .catalog-name {
+    font-size: 0.98rem;
+  }
+  .ab-store .product .catalog-action {
+    font-size: 0.77rem;
+  }
+  .ab-store .product .catalog-action button {
+    background: transparent;
+    padding: 0;
+    font-size: 0.78rem;
+    gap: 3px;
+  }
+  .ab-store .product .swatch {
+    width: 24px;
+  }
+  .ab-store .product .swatch i {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.ab-store .utility,
+.ab-store .utility *,
+.ab-store:not(.inDash) .store-foot,
+.ab-store:not(.inDash) .store-foot * {
+  color: white !important;
+}

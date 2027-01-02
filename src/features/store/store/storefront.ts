@@ -6,17 +6,23 @@ import {
   type CatalogFilters,
   type SortKey,
 } from "../lib/catalog-filters";
+import { accessFor } from "../lib/product-access";
 import type { Product } from "../types";
 
-export type Category = "all" | "cards" | "gear" | "custom";
 export const categoryTitles = {
-  all: "Shop all",
-  cards: "NFC cards",
+  all: "All products",
+  cards: "Personal cards",
+  business: "Business",
   gear: "Accessories",
+  venues: "For venues",
+  locked: "Locked",
   custom: "Custom studio",
 };
+export type Category = keyof typeof categoryTitles;
 export function categoryOf(p: Product): Category {
-  if (p.type === "custom") return "custom";
+  if (accessFor(p) === "business") return "business";
+  if (p.slug === "a-stand" || p.name.trim().toLowerCase() === "a stand")
+    return "venues";
   return /\b(?:tags?|keychains?|key[ -]?rings?|bands?|wristbands?|bracelets?|loops?|fobs?|stickers?|rings?|accessor(?:y|ies))\b/i.test(
     [p.name, p.slug, p.tagline].join(" "),
   )
@@ -47,6 +53,14 @@ export const initialBrowse: Browse = {
   view: "grid",
   page: 1,
 };
+export function matchesCategory(product: Product, category: Category) {
+  if (category === "all") return true;
+  if (category === "locked") return accessFor(product) === "locked";
+  if (category === "custom")
+    return product.type === "custom" && accessFor(product) === "retail";
+  return categoryOf(product) === category;
+}
+
 interface Session {
   browse: Browse;
   variants: Record<string, string>;

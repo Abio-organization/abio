@@ -5,6 +5,7 @@ import axios from "axios";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { getApiErrorMessage } from "@/shared/lib/api-error";
 import { commerce, money, paymentUrl, type Order } from "./api";
+import { canOrder } from "@/features/store/lib/product-access";
 import { useServerCart } from "./hooks";
 import { RequireCustomer } from "./RequireCustomer";
 import {
@@ -213,9 +214,20 @@ function CheckoutForm() {
           message={getApiErrorMessage(query.error)}
           retry={() => void query.refetch()}
         />
+        <Link to="/store/cart" className="underline">Review your bag</Link>
       </CommerceLayout>
     );
   const cart = query.data!;
+  const restricted = cart.items.filter((item) => !canOrder(item.product));
+  if (restricted.length)
+    return (
+      <CommerceLayout back="/store/cart" backLabel="Back to bag">
+        <ErrorBox
+          message={`Remove these items before checkout: ${restricted.map((i) => i.product.name).join(", ")}.`}
+        />
+        <Link to="/store/cart" className="underline">Review your bag</Link>
+      </CommerceLayout>
+    );
   if (!cart.items.length)
     return (
       <CommerceLayout>

@@ -1,3 +1,4 @@
+import { accessFor, canOrder } from './product-access'
 import type { Product } from '../types'
 
 /*
@@ -54,6 +55,7 @@ export function hasPriceRange(product: Product) {
 
 /** Custom products are made to order, so they are always available. */
 export function isAvailable(product: Product) {
+  if (!canOrder(product)) return false
   if (product.type === 'custom') return true
   return (product.colors ?? []).some((c) => c.stockQty > 0)
 }
@@ -72,6 +74,7 @@ export function matchesSearch(product: Product, query: string) {
 
 export function matchesFilters(product: Product, f: CatalogFilters) {
   if (f.type !== 'all' && product.type !== f.type) return false
+  if ((f.minPrice != null || f.maxPrice != null) && !canOrder(product)) return false
   const price = lowestPrice(product)
   if (f.minPrice != null && price < f.minPrice) return false
   if (f.maxPrice != null && price > f.maxPrice) return false
@@ -83,14 +86,17 @@ export function matchesFilters(product: Product, f: CatalogFilters) {
   return true
 }
 
-/** Featured keeps the catalogue's own order (as set by the API). */
+// Do not treat a quote or a locked item as a free product.
+const priority = { retail: 0, business: 1, locked: 2 }
 export function sortProducts(products: Product[], sort: SortKey) {
-  if (sort === 'featured') return products
-  const list = [...products]
-  if (sort === 'price-asc') list.sort((a, b) => lowestPrice(a) - lowestPrice(b))
-  if (sort === 'price-desc') list.sort((a, b) => lowestPrice(b) - lowestPrice(a))
-  if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name))
-  return list
+  return [...products].sort((a, b) => {
+    if (sort === 'name') return a.name.localeCompare(b.name)
+    const rank = priority[accessFor(a)] - priority[accessFor(b)]
+    if (rank || !canOrder(a)) return rank
+    if (sort === 'price-asc') return lowestPrice(a) - lowestPrice(b)
+    if (sort === 'price-desc') return lowestPrice(b) - lowestPrice(a)
+    return 0
+  })
 }
 
 export function browseProducts(

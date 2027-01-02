@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { itemKey, useCartStore } from '@/features/store/store/cart-store'
 import type { CartItem } from '@/features/store/types'
+import { requireRetail } from '@/features/store/lib/product-access'
 import { commerce } from './api'
 import { serverItemKey } from './cart-sync'
 
@@ -21,6 +22,7 @@ const refresh = (cache: QueryClient) =>
 
 /** Add to cart: adds `item.quantity` on top of what is already there. */
 export async function addToCart(item: CartItem, cache: QueryClient) {
+  requireRetail(item.productId)
   if (!signedIn()) {
     useCartStore.getState().addItem(item)
     return
@@ -35,6 +37,7 @@ export async function addToCart(item: CartItem, cache: QueryClient) {
  * lines already in the cart are left alone and shown in the checkout summary.
  */
 export async function setCartLine(item: CartItem, cache: QueryClient) {
+  requireRetail(item.productId)
   const key = itemKey(item)
   if (!signedIn()) {
     const store = useCartStore.getState()
